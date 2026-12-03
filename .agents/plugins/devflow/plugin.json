@@ -1,0 +1,18 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "devflow",
+  "version": "0.1.0",
+  "description": "Local-first development workflow with task skills, git gate scripts, and Codex lifecycle hooks.",
+  "extensions": { "com.openai": {
+    "hooks": "./hooks/hooks.json",
+    "interface": {
+      "displayName": "Devflow",
+      "shortDescription": "Local-first coding workflow",
+      "longDescription": "Use Devflow skills and local hooks for task planning, verification, git flow, handoffs, retrospectives, and repository setup.",
+      "developerName": "pnptech",
+      "category": "Developer tools",
+      "capabilities": ["Read", "Write"],
+      "defaultPrompt": ["Use Devflow to plan and implement a code change in this repository.", "Set up this repository for the Devflow workflow."]
+    }
+  } }
+}

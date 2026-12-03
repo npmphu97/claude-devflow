@@ -223,3 +223,9 @@ Luật có sẵn (không cần cấu hình): disable / focus test (JUnit, Jest/J
 
 - `brainstorming` (từ plugin superpowers), cài plugin đó nếu cần.
 - Skill / command OpenSpec, do `openspec init --tools claude` sinh theo version CLI.
+
+## Codex native plugin
+
+The Codex port is packaged at `.agents/plugins/devflow` with Codex skills and lifecycle hooks. Its local marketplace catalog is `.agents/plugins/marketplace.json`. The personal local marketplace is registered at `~/.agents/plugins/marketplace.json`; restart Codex to discover **Devflow**, then review/trust its hooks before enabling them. For another machine, add this repository marketplace in Codex Plugins. Invoke workflows with skills such as `$devflow-dev-loop` and `$devflow-init`.
+
+The Codex initializer writes `AGENTS.md` and `.agents/` project state. The Claude Code package and setup instructions above remain available separately.
