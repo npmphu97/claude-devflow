@@ -1,0 +1,20 @@
+{
+  "name": "devflow-local",
+  "interface": {
+    "displayName": "Devflow local"
+  },
+  "plugins": [
+    {
+      "name": "devflow",
+      "source": {
+        "source": "local",
+        "path": "./.agents/plugins/devflow"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer tools"
+    }
+  ]
+}
