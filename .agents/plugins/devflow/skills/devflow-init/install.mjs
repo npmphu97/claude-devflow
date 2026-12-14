@@ -13,6 +13,11 @@ import { fileURLToPath } from 'node:url';
 
 const KIT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'kit');
 const args = process.argv.slice(2);
+if (args.includes('--help') || args.includes('-h')) {
+  console.log('Usage: node install.mjs [--target <repo>] [--dry-run] [--update] [--force]\n'
+    + '                        [--no-package-json | --create-package-json] [--create-dev] [--github]');
+  process.exit(0);
+}
 const flag = f => args.includes(`--${f}`);
 const dryRun = flag('dry-run');
 const github = flag('github');

@@ -30,8 +30,8 @@ Quy trình chuẩn cho một task. Chọn cỡ trước, rồi làm tuần tự 
 Vùng xám → hỏi người dùng, kèm đề xuất. Đang làm mà chạm điều kiện của cỡ lớn hơn → dừng, báo, chuyển cỡ.
 
 **Cỡ L với OpenSpec:** `$openspec-explore` nếu cần làm rõ. Trước `$openspec-propose` tạo worktree:
-`npm run task -- feat/<scope>-<name>`, **không** set the working directory to the worktree path printed by the script: chạy `openspec` bằng `cd "<wt>" && openspec ...`,
-ghi artifact bằng đường dẫn tuyệt đối trong `<wt>`, commit bằng `npm --prefix "<wt>" run ship`. Rồi
+`npm run task -- feat/<scope>-<name>`. Đặt thư mục làm việc của từng lệnh OpenSpec là `<wt>`, ghi artifact
+bằng đường dẫn tuyệt đối trong `<wt>`, commit bằng `npm --prefix "<wt>" run ship`. Rồi
 `$openspec-propose <tên-change>`. Artifact là plan của pha 2 — dừng chờ người duyệt. Sau khi duyệt chạy skill
 **`$devflow-opsx-run <name>`** (apply trong subagent → check → verifier → review → commit → land theo chế độ →
 archive → một báo cáo). Không có công cụ `Agent` (phiên cloud, đang là subagent) → dừng sau khi duyệt, nhắc
@@ -69,8 +69,8 @@ Chờ người dùng duyệt plan rồi mới code. Plan dài (cỡ L không Ope
 - Task trong queue: `npm run queue -- next`, rồi `npm run queue -- start <id> --branch feat/<scope>-<mô-tả>`
   (claim + nhánh + worktree trong một lệnh; đã có người nhận hoặc còn blocker → script từ chối).
 - Mỗi task một **worktree riêng**. Task ngoài queue: `npm run task -- feat/<scope>-<mô-tả>` (hoặc `fix/...`,
-  tạo từ `dev`). Rồi `set the working directory to the worktree path printed by the script` theo đường dẫn script in ra. Session đã ở sẵn trong worktree của
-  task thì dùng nó. Lỗi khi tạo worktree → mục worktree trong skill `$devflow-ship`.
+  tạo từ `dev`). Dùng đường dẫn script in ra làm thư mục làm việc cho các lệnh của task. Nếu đang ở sẵn
+  trong worktree của task thì dùng nó. Lỗi khi tạo worktree → mục worktree trong skill `$devflow-ship`.
 - Cỡ M / L (không OpenSpec): ngay sau khi vào worktree, ghi plan **đúng bản đã duyệt** (kể cả quyết định ma trận
   test; chép từ file plan mode nếu có) vào `.agents/plans/<nhánh>.md`, commit cùng nhánh.
 - Người dùng đồng ý có test: viết test trước từ bảng ví dụ / ca tái hiện bug (phải đỏ trước khi sửa).
@@ -82,7 +82,7 @@ Chờ người dùng duyệt plan rồi mới code. Plan dài (cỡ L không Ope
 Chạy và đọc kết quả thật, không đoán:
 - Trong lúc sửa: chỉ test liên quan (lệnh trong AGENTS.md).
 - Khi xong: `npm run check` — đúng gate của land, chạy cả trên thay đổi chưa commit. `hard-rules` in ERROR
-  (chặn) và WARN (mở dòng đó, sửa nếu đúng là vi phạm). Bash `timeout: 600000`. Gate cache theo nội dung:
+  (chặn) và WARN (mở dòng đó, sửa nếu đúng là vi phạm). Theo dõi lệnh chạy đến khi có kết quả. Gate cache theo nội dung:
   verifier và `land` sau đó không chạy lại nếu nội dung không đổi. Repo bật `stopGate` thì hook Stop không cho kết
   thúc lượt trên nhánh task khi nội dung hiện tại chưa qua `check`.
 - Test không nằm trong gate (integration cần DB, E2E...) mà thay đổi chạm tới → chạy tay theo AGENTS.md.
@@ -99,11 +99,11 @@ không tự sửa được, chạm circuit breaker, hoặc cần quyết định
 - Giao subagent **`$devflow-verifier`** kiểm diff so với `.agents/plans/<nhánh>.md` hoặc
   `openspec/changes/<name>/`; prompt chỉ đưa đường dẫn. Cỡ S: chỉ khi đụng logic, prompt đưa yêu cầu 1 dòng
   thay cho file plan. FAIL → sửa, chạy lại pha 4, gọi lại verifier.
-- Cỡ M / L: `/simplify` trên diff, rồi `/code-review high`; `/security-review` nếu đụng auth, phân quyền,
-  endpoint mới, upload, xử lý dữ liệu thật.
+- Cỡ M / L: rà diff để tìm cách đơn giản hóa mà vẫn giữ hành vi, rồi review lỗi và hồi quy.
+  Rà thêm bảo mật nếu đụng xác thực, phân quyền, endpoint mới, upload hoặc dữ liệu thật.
 - Chỉ sửa finding ảnh hưởng đúng / sai hoặc yêu cầu; finding kiểu "nên thêm cho chắc" thì bỏ qua.
 
-**Luật review (áp dụng cho cả `/code-review` và `/security-review`):**
+**Luật review**
 1. **Tối đa 3 vòng.** Sau vòng 3 mà còn finding → dừng, gửi người dùng danh sách còn lại để duyệt.
 2. **Chỉ review diff mới.** Vòng 1 review cả diff nhánh; vòng 2–3 chỉ `git diff <commit-vòng-trước>..HEAD`.
 3. **Gom bug theo loại** (logic, transaction/DB, phân quyền, thiếu test, style); sửa cả nhóm trong một

@@ -8,7 +8,7 @@ description: Set up the devflow local workflow in the current git repo — vendo
 Gắn bộ devflow vào repo hiện tại. Phần máy móc do `install.mjs` (cạnh SKILL.md này) làm; agent
 duyệt bản nháp cấu hình với người dùng. Không ghi đè file đã có.
 
-Script `install.mjs` nằm cùng thư mục với SKILL.md. Nếu không tìm thấy skill, khởi động lại Codex hoặc kiểm tra plugin package dưới `~/.agents/plugins/devflow/`.
+Chạy `install.mjs` từ đường dẫn cạnh bản SKILL.md mà Codex đã nạp. Dùng `node <install.mjs> --help` để xem tùy chọn. Nếu skill chưa xuất hiện, kiểm tra Devflow đã được cài và bật trong Codex rồi mở phiên mới.
 
 ## Cập nhật (repo đã có devflow)
 `node <install.mjs> --update` chỉ làm mới `scripts/devflow/*.mjs` theo bản plugin hiện tại. Đọc diff

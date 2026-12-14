@@ -9,7 +9,7 @@ description: Run a whole OpenSpec change whose artifacts are already approved �
 duyệt artifact rồi nhận một báo cáo cuối. Chạy ở **phiên chính** (subagent không gọi lồng được subagent).
 Lý do dùng subagent cho apply: mục "Cỡ L" trong ``reference.md` trong skill `devflow-dev-loop``.
 
-**Phiên chính ở lại repo chính suốt chuỗi, không set the working directory to the worktree path printed by the script.** Lệnh chạy trong worktree `<wt>` bằng
+**Dùng repo chính cho các thao tác điều phối.** Lệnh chạy trong worktree `<wt>` bằng
 `npm --prefix "<wt>" run <script>` hoặc `git -C "<wt>"`; nhờ vậy sau land, `untask` và archive chạy thẳng từ
 repo chính, không có bước "thoát worktree" để quên. Người dùng có thể một phiên mới phiên sau khi duyệt artifact rồi
 gõ `$devflow-opsx-run <name>`: mọi thứ cần thiết nằm trong `openspec/changes/<name>/` và git, không nằm trong hội thoại.
@@ -26,27 +26,27 @@ gõ `$devflow-opsx-run <name>`: mọi thứ cần thiết nằm trong `openspec/
 ## 1. Worktree
 Propose đã chạy trong worktree riêng nên worktree của change có sẵn: tìm bằng
 `git worktree list --porcelain`, lấy cái có `openspec/changes/<name>/` (đã commit trên nhánh). Dùng nó làm
-`<wt>`; **không** tạo worktree mới, **không** set the working directory to the worktree path printed by the script. Change lấy từ queue: `npm run queue -- start <id> --branch ...`.
+`<wt>`. Nếu change lấy từ queue, dùng `npm run queue -- start <id> --branch ...`.
 Không có worktree nào (change cũ còn untracked ở `dev`): `npm run task -- feat/<scope>-<name>`, chép thư mục
 đó vào `<wt>`, commit trên nhánh (`npm --prefix "<wt>" run ship -- ...`), và dọn bản untracked ở repo chính
 sau khi land (nếu không, fast-forward `dev` sẽ đè lỗi lên file untracked trùng tên).
 
 ## 2. Apply — subagent
-`Codex subagent (context sạch). Prompt chỉ gồm: đường dẫn worktree (tuyệt đối; "chỉ sửa file trong
-đó, chạy lệnh bằng `cd` vào đó"), tên change, "chạy `$openspec-apply-change <name>` rồi `npm run check` (Bash `timeout: 600000`); dừng và báo khi gặp điều kiện Pause của apply;
+Giao cho subagent Codex trong context mới. Prompt chỉ gồm đường dẫn worktree tuyệt đối (chỉ sửa file
+và chạy lệnh trong đó), tên change, "chạy `$openspec-apply-change <name>` rồi `npm run check`; dừng và báo khi gặp điều kiện Pause của apply;
 trả về: số task xong/tổng, kết quả `check`, câu hỏi cần người quyết". Không chép lại nội dung artifact.
 - Subagent báo Pause/câu hỏi → chuyển nguyên văn cho người dùng, rồi `công cụ gửi tin nhắn cho subagent` trả lời để subagent tiếp tục.
 - Nó lộ ra lỗi thiết kế → dừng, đề xuất $openspec-update-change, không tự đổi artifact.
 
 ## 3. Verify và review (liền mạch, phiên chính)
-1. `npm --prefix "<wt>" run check` (Bash `timeout: 600000`; như mọi lần gọi `check` / `land` trong skill này).
+1. Chạy `npm --prefix "<wt>" run check` và theo dõi đến khi có kết quả.
    Subagent apply vừa xanh trên cùng nội dung → gate in "already passed", không chạy lại. Đỏ → sửa root cause theo `$devflow-steward`; **tối đa 2 vòng** cho cùng một
    lỗi (circuit breaker của `dev-loop` pha 4), quá thì dừng và báo.
 2. Test không nằm trong gate mà thay đổi chạm tới (integration cần DB, E2E...) → chạy thêm theo AGENTS.md.
    Thay đổi người dùng thấy được → skill `verify-app` của dự án trên `<wt>` (chưa có → như `dev-loop` pha 4).
 3. Subagent `$devflow-verifier` kiểm diff so với `openspec/changes/<name>/` (prompt chỉ đưa đường dẫn). FAIL →
    sửa, quay lại bước 1. Được miễn khi mọi file đổi nằm trong `.agents/`, `docs/` hoặc là `.md`.
-4. `/code-review high`; thêm `/security-review` nếu đụng auth / phân quyền / endpoint mới / xử lý dữ liệu thật.
+4. Review lỗi và hồi quy trong diff. Rà thêm bảo mật nếu đụng xác thực, phân quyền, endpoint mới hoặc xử lý dữ liệu thật.
    Chỉ sửa finding ảnh hưởng đúng/sai hoặc yêu cầu. Theo "Luật review" của `dev-loop` pha 5:
    tối đa 3 vòng, còn finding thì dừng và báo người dùng duyệt.
 

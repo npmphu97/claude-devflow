@@ -1,6 +1,9 @@
 ---
 name: devflow-ship
-description: Git flow of a devflow repo through scripts/devflow/flow.mjs — worktree per task, commit only the task's files. Local mode: gate + fast-forward the task branch into dev, fast-forward dev into main with a version tag, push dev/main/tags to the backup remote, no PR, no CI. GitHub mode ("mode": "github"): gate, push the task branch, open a pull request that CI checks with the same gate and a human merges; release tags the remote. Use for every git step after the code is done (dev-loop phase 3 runs `npm run task` directly without this skill), or when the user says "ship", "commit", "land", "merge", "promote", "release", "lên main".
+description: >-
+  Commit task files, land changes, promote releases, or open a pull request
+  through Devflow's git scripts. Use when the user asks to ship, commit, land,
+  merge, promote, release, or "lên main" in a Devflow repository.
 ---
 
 # ship
@@ -75,9 +78,8 @@ tự thêm cờ này.
   untracked) + `dev` này → bỏ qua (`<git-dir>/gate-passed`). Nên `check` trên thay đổi chưa commit, rồi
   `check` của verifier, rồi `land` sau khi commit đúng nội dung đó chỉ chạy gate **một lần**. commitlint
   luôn chạy (nó kiểm commit, không kiểm nội dung). `--no-cache` để chạy lại.
-- **Lệnh lâu:** `check`, `land`, `ship --verify` chạy build + test của vùng, có thể vượt timeout mặc định
-  2 phút của công cụ Bash. Gọi với `timeout: 600000`, hoặc `run_in_background` nếu gate dài hơn 10 phút —
-  bị cắt giữa chừng thì phải chạy lại từ đầu.
+- **Lệnh lâu** như `check`, `land` và `ship --verify` chạy build và test. Nếu công cụ trả về ID phiên,
+  tiếp tục đọc đầu ra của phiên đó đến khi lệnh kết thúc.
 - Đỏ → không merge gì, nhánh giữ nguyên (đã rebase thì vẫn ở trạng thái đã rebase).
 
 `ship --verify` chạy phần lint / lệnh vùng trên các file sắp commit, trước khi commit.
@@ -93,8 +95,8 @@ Version: tag do `promote` tạo là phiên bản thật. Bump theo Conventional 
 
 ## Việc của agent (chỉ những chỗ cần AI)
 - **Chọn file:** liệt kê các file của task, kể cả artifact `openspec/changes/<name>/` của task.
-- **Commit message:** Conventional Commits, scope = module, kèm dòng attribution theo system-reminder
-  của phiên. Message nhiều dòng → ghi vào file trong scratchpad, truyền `-F <file>` (qua `npm run` trên
+- **Commit message** dùng Conventional Commits với scope là tên module. Message nhiều dòng → ghi vào file
+  tạm, truyền `-F <file>` (qua `npm run` trên
   Windows, xuống dòng trong `-m` làm mất các tham số phía sau). Quyết định quan trọng ghi vào body commit.
 - **Gate đỏ:** theo skill `$devflow-steward` — đọc output, sửa root cause, `ship` commit mới, `land` lại.
 - `land` chỉ chạy khi người dùng yêu cầu rõ trong phiên hoặc plan đã duyệt chọn `auto-land` và đủ điều kiện

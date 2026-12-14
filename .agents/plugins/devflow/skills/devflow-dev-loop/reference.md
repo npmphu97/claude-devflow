@@ -5,7 +5,7 @@
 ## Cỡ L: khi nào dùng OpenSpec
 
 OpenSpec (`$openspec-propose` → `$openspec-apply-change` → `$openspec-archive-change`) dành cho thay đổi cần thống nhất yêu cầu trước khi
-code. **Propose luôn chạy trong worktree** (`npm run task`, không set the working directory to the worktree path printed by the script; lệnh chạy qua `cd "<wt>"`),
+code. **Propose luôn chạy trong worktree** (tạo bằng `npm run task`, rồi đặt thư mục làm việc của lệnh là `<wt>`),
 commit artifact trên nhánh đó; không tạo `openspec/changes/<name>/` ở checkout `dev` (thành untracked kéo dài, và
 làm `land` lỗi đè file). `$openspec-apply-change` sau khi duyệt **bắt buộc chạy trong subagent context sạch** (công cụ
 `Agent`): context của phiên propose thường đã vài trăm nghìn token, mỗi lượt gọi đọc lại toàn bộ. Archive sau land:
@@ -58,8 +58,8 @@ Mặc định: `fix` → test tái hiện ở đúng tầng lỗi xảy ra, vi�
 
 ## File plan và ghi chú giữa các session
 
-- Bản nháp plan mode lưu ở `.agents/plans-draft/` của repo (`plansDirectory` trong `.agents/settings.json`,
-  gitignored). `.agents/plans/<nhánh>.md` (`/` đổi thành `-`) chỉ chứa plan **đã duyệt**, commit trên nhánh,
+- Nếu cần lưu bản nháp plan trong repo, dùng `.agents/plans-draft/` (đã gitignore).
+  `.agents/plans/<nhánh>.md` (`/` đổi thành `-`) chỉ chứa plan **đã duyệt**, commit trên nhánh,
   verifier đọc file này, xoá trước khi land.
 - Task nhiều phiên: `$devflow-handoff` (≤ ~30 dòng, commit trên nhánh), xoá trước khi land; quyết định còn giá trị
   chuyển vào body commit (hoặc `design.md` với OpenSpec).
