@@ -788,9 +788,34 @@ renameSync('openspec/changes/' + process.argv[3], 'openspec/changes/archive/' + 
   });
 });
 
-describe('hooks: stop gate, format on edit', { skip: !HOOKS && 'plugin hooks not found (set PLUGIN_ROOT to the devflow plugin to run them)' }, () => {
+describe('Codex hooks and installer', { skip: !HOOKS && 'plugin hooks not found (set PLUGIN_ROOT to the devflow plugin to run them)' }, () => {
   const hook = (repo, name, payload) => repo.run(join(HOOKS, name), [], { input: JSON.stringify(payload) });
   const blocks = r => (assert.equal(r.status, 0, r.stderr), /"decision":"block"/.test(r.stdout));
+
+  it('launches the registered PreToolUse guard with the plugin root from its environment', () => {
+    const repo = mkRepo({ '.devflow.json': JSON.stringify(DEV_FLOW_JSON) });
+    const { hooks } = JSON.parse(readFileSync(join(HOOKS, 'hooks.json'), 'utf8'));
+    const handler = hooks.PreToolUse[0].hooks[0];
+    const command = process.platform === 'win32' ? handler.commandWindows ?? handler.command : handler.command;
+    const result = spawnSync(command, {
+      cwd: repo.root,
+      env: { ...process.env, PLUGIN_ROOT: dirname(HOOKS) },
+      encoding: 'utf8',
+      shell: true,
+      input: JSON.stringify({ cwd: repo.root, tool_name: 'Bash', tool_input: { command: 'git push origin dev' } }),
+    });
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, /Blocked by devflow guard/);
+  });
+
+  it('prints installer help without writing into the project', () => {
+    const repo = mkRepo({ 'file.txt': 'initial\n' });
+    const result = repo.run(join(HOOKS, '..', 'skills', 'devflow-init', 'install.mjs'), ['--help']);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /^Usage: /);
+    assert.equal(repo.git(['status', '--porcelain']), '');
+    assert.equal(existsSync(join(repo.root, '.devflow.json')), false);
+  });
 
   it('stop gate blocks a task branch whose content has not passed check, once per stop', () => {
     const repo = mkRepo({ '.devflow.json': JSON.stringify({ ...DEV_FLOW_JSON, stopGate: true }), 'a.txt': 'a\n' });
@@ -827,20 +852,32 @@ describe('hooks: stop gate, format on edit', { skip: !HOOKS && 'plugin hooks not
     const fmt = { cwd: 'web', run: `node -e "require('fs').appendFileSync(process.argv[1], 'fmt\\n')"`, extensions: ['.js'] };
     const cfg = { ...DEV_FLOW_JSON, areas: [{ name: 'web', paths: ['web/'], commands: [], format: fmt }] };
     const repo = mkRepo({ '.devflow.json': JSON.stringify(cfg), 'web/src/a.js': 'a\n', 'web/b.txt': 'b\n', 'c.js': 'c\n' });
-    for (const f of ['web/src/a.js', 'web/b.txt', 'c.js']) {
-      assert.equal(hook(repo, 'format-on-edit.mjs', { tool_name: 'Edit', tool_input: { file_path: join(repo.root, f) } }).status, 0);
-    }
+    const command = '*** Begin Patch\n*** Update File: web/src/a.js\n*** Update File: web/b.txt\n*** Update File: c.js\n*** End Patch';
+    assert.equal(hook(repo, 'format-on-edit.mjs', { tool_name: 'apply_patch', tool_input: { command } }).status, 0);
     assert.equal(readFileSync(join(repo.root, 'web/src/a.js'), 'utf8'), 'a\nfmt\n');
     assert.equal(readFileSync(join(repo.root, 'web/b.txt'), 'utf8'), 'b\n'); // extension not listed
     assert.equal(readFileSync(join(repo.root, 'c.js'), 'utf8'), 'c\n'); // no area owns it
   });
 
-  it('format hook passes a hostile file name as one argument, not as shell syntax', { skip: process.platform === 'win32' && 'POSIX quoting' }, () => {
+  it('format hook resolves moved files from the patch working directory', () => {
+    const fmt = { run: `node -e "require('fs').appendFileSync(process.argv[1], 'fmt\\n')"` };
+    const config = JSON.stringify({ ...DEV_FLOW_JSON, areas: [{ name: 'all', paths: [''], commands: [], format: fmt }] });
+    const repo = mkRepo({ '.devflow.json': config, 'web/new.js': 'a\n', 'web/old.js': 'b\n', 'web/deleted.js': 'c\n' });
+    const command = '*** Begin Patch\r\n*** Update File: old.js\r\n*** Move to: new.js\r\n*** Delete File: deleted.js\r\n*** End Patch';
+    const payload = { cwd: repo.root, tool_name: 'apply_patch', tool_input: { command, workdir: 'web' } };
+    assert.equal(hook(repo, 'format-on-edit.mjs', payload).status, 0);
+    assert.equal(readFileSync(join(repo.root, 'web/new.js'), 'utf8'), 'a\nfmt\n');
+    assert.equal(readFileSync(join(repo.root, 'web/old.js'), 'utf8'), 'b\n');
+    assert.equal(readFileSync(join(repo.root, 'web/deleted.js'), 'utf8'), 'c\n');
+  });
+
+  it('format hook passes a filename with shell metacharacters as one literal argument', () => {
     const fmt = { run: `node -e "require('fs').appendFileSync(process.argv[1], 'fmt\\n')"` };
     const repo = mkRepo({ '.devflow.json': JSON.stringify({ ...DEV_FLOW_JSON, areas: [{ name: 'all', paths: [''], commands: [], format: fmt }] }) });
-    const name = `it's $(touch pwned) "x".js`;
+    const name = process.platform === 'win32' ? 'space %TEMP% !PATH! & name.js' : `it's $(touch pwned) "x".js`;
     writeFileSync(join(repo.root, name), 'a\n');
-    assert.equal(hook(repo, 'format-on-edit.mjs', { tool_name: 'Write', tool_input: { file_path: join(repo.root, name) } }).status, 0);
+    const command = `*** Begin Patch\n*** Add File: ${name}\n*** End Patch`;
+    assert.equal(hook(repo, 'format-on-edit.mjs', { tool_name: 'apply_patch', tool_input: { command } }).status, 0);
     assert.equal(readFileSync(join(repo.root, name), 'utf8'), 'a\nfmt\n');
     assert.equal(existsSync(join(repo.root, 'pwned')), false);
   });

@@ -44,7 +44,7 @@ if (!tree || passedTree(root) === tree) process.exit(0);
 console.log(JSON.stringify({
   decision: 'block',
   reason: `devflow stop gate: ${branch} has changes that have not passed the land gate. Run \`${commandHint(root, 'check')}\` `
-    + '(Bash timeout: 600000), fix it if red (skill $devflow-steward), and report its result lines. '
+    + 'and wait for its result. Fix failures with $devflow-steward and report the result. '
     + 'If you are stopping on purpose (question for the user, handoff, work not finished yet), say so in one line and end the turn.',
 }));
 
