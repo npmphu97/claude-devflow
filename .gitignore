@@ -1,2 +1,9 @@
 node_modules/
 tmp/
+
+# Devflow Codex plugin: keep this package visible when a global excludes file ignores .agents/.
+!.agents/
+!.agents/plugins/
+!.agents/plugins/marketplace.json
+!.agents/plugins/devflow/
+!.agents/plugins/devflow/**

@@ -1,0 +1,7 @@
+{
+  "name": "devflow",
+  "version": "0.1.0",
+  "description": "Local-first development workflow with task skills and Codex lifecycle hooks.",
+  "skills": "./skills/",
+  "hooks": "./hooks/hooks.json"
+}
