@@ -13,7 +13,7 @@ skill `devflow:queue` như thường, bỏ qua skill này.
   "board": "notion",
   "tasks": "collection://<id>",     // data source chứa ticket
   "project": "<URL hoặc id trang project của repo này>",
-  "statuses": { "todo": "To do", "active": "In progress", "waiting": "Waiting", "done": "Done" }  // mặc định
+  "statuses": { "todo": "To do", "active": "In progress", "waiting": "Waiting for approval", "done": "Done" }  // mặc định
 }
 ```
 
