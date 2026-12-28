@@ -3,6 +3,7 @@
 // Usage: retro.mjs [<days>] [--ref <branch=HEAD>] [--json]
 import { spawnSync } from 'node:child_process';
 import { repoRoot, loadConfig } from './config.mjs';
+import { readRuns, fixTiming, summarizeRuns } from './run-log.mjs';
 
 const root = repoRoot();
 const cfg = loadConfig(root);
@@ -52,6 +53,13 @@ const fixesAfterFeat = commits.filter(c => c.type === 'fix' && c.scope &&
   feats.some(f => f.scope === c.scope && c.time > f.time && c.time - f.time <= FIX_WINDOW_DAYS * 86400_000));
 const fixAfterFeatRatio = feats.length ? fixesAfterFeat.length / feats.length : null;
 
+// Which of those fixes came after the feature had already landed? Only the run log knows.
+const runs = readRuns(root ?? process.cwd());
+const timing = { before: 0, after: 0, unknown: 0 };
+for (const fix of fixesAfterFeat) timing[fixTiming(runs, feats, fix)]++;
+const since = Date.now() - days * 86400_000;
+const gateRuns = summarizeRuns(runs.filter(x => Date.parse(x.time) >= since));
+
 const codeLines = commits.reduce((s, c) => s + c.code, 0);
 const testLines = commits.reduce((s, c) => s + c.test, 0);
 const testRatio = codeLines ? testLines / codeLines : null;
@@ -75,6 +83,7 @@ for (const scope of Object.keys(byScope).filter(s => s !== '(none)')) {
 const result = {
   days, ref, commits: commits.length, byType, byScope,
   feats: feats.length, fixesAfterFeat: fixesAfterFeat.map(c => `${c.sha} ${c.subject}`), fixAfterFeatRatio,
+  fixTiming: timing, gateRuns,
   codeLines, testLines, testRatio,
   biggest: biggest.map(c => ({ sha: c.sha, lines: c.lines, subject: c.subject, overLimit: c.lines > BIG_COMMIT_LINES })),
   fixChains: chains.map(ch => ({ scope: ch.scope, commits: ch.commits.map(c => `${c.sha} ${c.subject}`) })),
@@ -108,7 +117,16 @@ ${table(byScope, 15)}
 | Chỉ số | Giá trị | Mục tiêu |
 |---|---|---|
 | Tỉ lệ fix bám feat (fix cùng scope trong ${FIX_WINDOW_DAYS} ngày sau feat) | ${fixesAfterFeat.length} / ${feats.length} = ${pct(fixAfterFeatRatio)} | giảm dần theo tuần |
+| Trong đó: land cùng đợt với feat / sau khi feat đã land / không rõ | ${timing.before} / ${timing.after} / ${timing.unknown} | "sau" giảm dần |
 | Dòng test / dòng code thay đổi | ${testLines} / ${codeLines} = ${pct(testRatio)} | ≥ 20 % |
+
+### Gate và land (log của flow)
+${gateRuns.runs ? [
+  `- ${gateRuns.runs} lần chạy, ${gateRuns.red} đỏ, ${gateRuns.landed} lần land / mở PR`,
+  `- Luật đỏ nhiều nhất: ${gateRuns.redRules.slice(0, 5).map(([m, n]) => `${m} (${n})`).join('; ') || '(không)'}`,
+  `- Bước đỏ nhiều nhất: ${gateRuns.redSteps.slice(0, 3).map(([m, n]) => `${m} (${n})`).join('; ') || '(không)'}`,
+  `- Verifier: ${Object.entries(gateRuns.verifier).map(([k, v]) => `${k} ${v}`).join(', ') || '(chưa có)'} · vòng review trung bình: ${gateRuns.avgReviews?.toFixed(1) ?? 'n/a'}`,
+].join('\n') : '- (chưa có log trong khoảng này)'}
 
 ### Commit lớn nhất
 | Commit | Dòng | Subject |

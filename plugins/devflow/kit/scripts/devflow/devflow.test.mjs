@@ -10,6 +10,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkCommand } from './guard-rules.mjs';
 import { ticketNotice } from './tickets.mjs';
+import { readRuns, fixTiming, summarizeRuns } from './run-log.mjs';
 import { linkedInstallProblem } from './npm-guard.mjs';
 import { RUNTIME } from './runtime.mjs';
 
@@ -988,5 +989,45 @@ describe('ticket board', () => {
     assert.match(out, /Tickets: .*notion/);
     assert.doesNotMatch(out, /Task queue \(/);
     rmSync(repo, { recursive: true, force: true });
+  });
+});
+
+describe('run log', () => {
+  it('records check and land with red rules, verifier, reviews and landed commits', () => {
+    const repo = mkRepo({
+      '.devflow.json': JSON.stringify({ ...DEV_FLOW_JSON,
+        rules: [{ level: 'ERROR', files: '\\.txt$', added: 'FORBIDDEN', msg: 'no forbidden word' }] }),
+      'a.txt': 'a\n',
+    });
+    repo.git(['switch', '-qc', 'feat/log', 'dev']);
+    writeFileSync(join(repo.root, 'a.txt'), 'FORBIDDEN\n');
+    repo.git(['commit', '-qam', 'feat(t): bad']);
+    assert.notEqual(repo.run(FLOW, ['check']).status, 0);
+    writeFileSync(join(repo.root, 'a.txt'), 'fine\n');
+    repo.git(['commit', '-qam', 'fix(t): good']);
+    const landed = repo.run(FLOW, ['land', '--verifier', 'pass', '--reviews', '2']);
+    assert.equal(landed.status, 0, landed.stderr + landed.stdout);
+
+    const [red, ok, ...more] = readRuns(repo.root);
+    assert.equal(more.length, 0);
+    assert.deepEqual([red.action, red.result, red.rules], ['check', 'red', ['no forbidden word']]);
+    assert.deepEqual([ok.action, ok.result, ok.verifier, ok.reviews, ok.commits.length], ['land', 'ok', 'pass', 2, 2]);
+    assert.equal(repo.git(['status', '--porcelain']), '');
+
+    const retro = repo.run(join(dirname(FLOW), 'retro.mjs'), ['--json']);
+    const out = JSON.parse(retro.stdout);
+    assert.deepEqual(out.fixTiming, { before: 1, after: 0, unknown: 0 });
+    assert.equal(out.gateRuns.red, 1);
+  });
+
+  it('tells a fix that landed with its feature from one that came later', () => {
+    const feats = [{ sha: 'f1', scope: 'x' }];
+    const land = commits => ({ action: 'land', result: 'ok', commits });
+    const runs = [land(['f1', 'a1']), land(['b1'])];
+    assert.equal(fixTiming(runs, feats, { sha: 'a1', scope: 'x' }), 'before');
+    assert.equal(fixTiming(runs, feats, { sha: 'b1', scope: 'x' }), 'after');
+    assert.equal(fixTiming(runs, feats, { sha: 'zz', scope: 'x' }), 'unknown');
+    assert.equal(summarizeRuns(runs).landed, 2);
+    assert.equal(summarizeRuns([]).avgReviews, null);
   });
 });

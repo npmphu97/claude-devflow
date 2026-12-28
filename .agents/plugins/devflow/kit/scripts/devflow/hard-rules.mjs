@@ -6,7 +6,7 @@
 // project rules come from .devflow.json ("rules", "rulesModule").
 // Usage: hard-rules.mjs [--base <branch>] [--strict]   (--strict: exit 1 when there is an ERROR)
 import { spawnSync } from 'node:child_process';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { repoRoot, loadConfig } from './config.mjs';
@@ -164,4 +164,7 @@ if (cfg.rulesModule) {
 const errors = findings.filter(x => x.level === 'ERROR');
 console.log(`hard-rules: ${files.size} file(s) changed vs ${base} (${mergeBase.slice(0, 7)}) — ${errors.length} ERROR, ${findings.length - errors.length} WARN`);
 for (const x of findings) console.log(`  ${x.level.padEnd(5)} ${x.file}:${x.n}  ${x.msg}`);
+if (process.env.DEVFLOW_RULES_REPORT && errors.length) {
+  writeFileSync(process.env.DEVFLOW_RULES_REPORT, JSON.stringify([...new Set(errors.map(e => e.msg))]));
+}
 if (strict && errors.length) process.exit(1);

@@ -13,7 +13,9 @@ description: Weekly or post-incident retro for a devflow repo. Measures the agen
    Script in sẵn: commit theo type / scope; **tỉ lệ fix bám feat** (`fix(<scope>)` trong 7 ngày sau
    `feat(<scope>)` cùng scope / số `feat`, mục tiêu giảm dần); **tỉ lệ test** (dòng trong file test /
    dòng code thay đổi, mục tiêu ≥ 20 %; file test nhận theo `testPaths` của `.devflow.json`);
-   5 commit lớn nhất (⚠ khi > 400 dòng); các chuỗi ≥ 2 `fix` liên tiếp cùng scope.
+   5 commit lớn nhất (⚠ khi > 400 dòng); các chuỗi ≥ 2 `fix` liên tiếp cùng scope;
+   fix land cùng đợt hay sau feat; số lần gate đỏ, luật đỏ, verifier và số vòng review (từ log của flow, chỉ có
+   từ khi dùng bản này).
 2. Dán bảng của script vào báo cáo. Phần của agent chỉ là diễn giải: commit lớn nào là nhập dữ liệu /
    tooling / generated (không tính là task quá to), so với lần retro trước nếu có.
 3. Với mỗi chuỗi fix: đọc diff, tìm root cause chung, phân loại bài học:

@@ -119,6 +119,8 @@ không tự sửa được, chạm circuit breaker, hoặc cần quyết định
   CI của PR; đỏ → `$devflow-steward`, sửa, `ship`, `npm run pr` lại. Không bao giờ merge PR. Sau khi người merge:
   `npm run sync`, `queue done`, `untask`. Các gạch đầu dòng dưới đây về land / promote là của chế độ local.
 - Xoá file handoff và file plan (`.agents/plans/<nhánh>.md`) của nhánh trong một commit trước khi land.
+- Khi land / mở PR, báo việc đã làm trước đó để ghi log: `npm run land -- --verifier pass|skipped --reviews <số vòng>`
+  (`pr` cũng nhận hai cờ này).
 - `npm run land` khi người dùng yêu cầu, hoặc khi plan đã duyệt chọn `auto-land` và đủ điều kiện (pha 2
   mục 7); gate đỏ → skill `$devflow-steward`. `npm run promote` chỉ khi người dùng yêu cầu riêng.
 - Sau khi land, đúng thứ tự: `npm run queue -- done <id>` (task trong queue) → sau đó chạy lệnh dọn worktree từ checkout chính

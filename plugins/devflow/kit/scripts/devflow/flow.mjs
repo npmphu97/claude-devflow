@@ -26,6 +26,7 @@ import { repoRoot, mainCheckout, loadConfig, commandHint, baseRef, githubSlug } 
 import { gateKey, gatePassed, markPassed } from './gate-cache.mjs';
 import { queueFile, load as loadQueue, itemsOf, readyItems, describe as describeTask } from './queue-lib.mjs';
 import { RUNTIME } from './runtime.mjs';
+import { recordRun } from './run-log.mjs';
 
 const REPO_ROOT = repoRoot();
 const cfg = loadConfig(REPO_ROOT);
@@ -40,6 +41,7 @@ let BASE = DEV;
 const hint = name => commandHint(REPO_ROOT, name);
 
 let dryRun = false;
+let run = {}; // the run-log entry of the current check / land / pr
 
 // ---------- process helpers ----------
 
@@ -49,6 +51,7 @@ function die(msg) {
 }
 
 function step(msg) {
+  run.step = msg;
   console.log(`\n▶ ${msg}`);
 }
 
@@ -118,6 +121,8 @@ function parseArgs(argv) {
     if (a === '-m') opts.messages.push(argv[++i]);
     else if (a === '-F') opts.messageFile = argv[++i]; // multi-line message (npm on Windows cuts newlines in args)
     else if (a === '--base') opts.base = argv[++i];
+    else if (a === '--verifier') opts.verifier = argv[++i];
+    else if (a === '--reviews') opts.reviews = Number(argv[++i]);
     else if (a === '--') opts.paths.push(...argv.slice(i + 1)), (i = argv.length);
     else if (a.startsWith('--')) opts.flags.add(a.slice(2));
     else opts.paths.push(a);
@@ -522,6 +527,13 @@ function shipIsolated(opts, header) {
 
 /** commitlint on DEV..HEAD, hard rules (ERROR blocks), then per-area checks of every file changed vs
  * DEV — committed or not (land runs on a clean tree anyway). */
+/** Start the run-log entry. --verifier / --reviews: what happened before this command, told by the agent. */
+function logRun(action) {
+  if (dryRun) return;
+  if (opts.verifier && !['pass', 'fail', 'skipped'].includes(opts.verifier)) die('--verifier takes pass, fail or skipped.');
+  run = recordRun(REPO_ROOT, { action, branch: currentBranch(), verifier: opts.verifier, reviews: opts.reviews });
+}
+
 async function gate() {
   if (git(['rev-list', '--count', `${BASE}..HEAD`]) !== '0' && cfg.commitlint !== false) {
     const cli = join(REPO_ROOT, 'node_modules', '@commitlint', 'cli', 'cli.js');
@@ -554,6 +566,7 @@ async function gate() {
 /** `check [--base <ref>] [--ci]`: the land gate alone. --ci (GitHub Actions): no cache, base defaults to
  * <remote>/$GITHUB_BASE_REF on a pull request. */
 async function check(opts) {
+  logRun('check');
   let override = opts.base ?? null;
   if (!override && opts.flags.has('ci') && process.env.GITHUB_BASE_REF) override = `${cfg.remote ?? 'origin'}/${process.env.GITHUB_BASE_REF}`;
   resolveBase(override);
@@ -565,6 +578,7 @@ async function check(opts) {
 
 async function land() {
   if (GITHUB) return pr();
+  logRun('land');
   const branch = currentBranch();
   if (!branch) die('detached HEAD — checkout the task branch first.');
   if ([DEV, MAIN].includes(branch)) die(`on ${branch}: run land from the task branch (its worktree); use promote for ${MAIN}.`);
@@ -585,6 +599,7 @@ async function land() {
 
   await gate();
 
+  run.commits = git(['log', '--format=%h', `${DEV}..HEAD`]).split('\n').filter(Boolean);
   step(`fast-forward ${DEV} → ${branch}`);
   fastForward(DEV, branch);
   console.log(`  ✔ ${DEV} is now at ${git(['rev-parse', '--short', 'HEAD'])} (${branch})`);
@@ -945,6 +960,7 @@ function archive(opts) {
  * merged on GitHub by a human after CI (the same gate) is green. No rebase: a pushed branch is updated by
  * merging the base into it. */
 async function pr() {
+  logRun('pr');
   if (!GITHUB) die(`pr is for github mode ("mode": "github" in .devflow.json); this repo lands with ${hint('land')}.`);
   const branch = currentBranch();
   if (!branch) die('detached HEAD — checkout the task branch first.');
@@ -958,6 +974,7 @@ async function pr() {
   if (git(['rev-list', '--count', `${BASE}..HEAD`]) === '0' && !dryRun) die(`nothing to open: ${branch} has no commits beyond ${BASE}.`);
 
   await gate();
+  run.commits = git(['log', '--format=%h', `${BASE}..HEAD`]).split('\n').filter(Boolean);
 
   step(`push ${branch} to ${remote}`);
   if (!exec('git', ['push', '-u', remote, branch], { allowFail: true })) {
@@ -1077,7 +1094,8 @@ switch (command) {
     console.log(`Usage (add --dry-run to any command to only print mutating steps):
   ship -- (-m "feat(scope): subject" [-m "body"] | -F msg.txt) [--verify] [--land] [--promote] [--shared-ok] [--no-cache] <file>...
   check [--base <ref>] [--ci]  run the land gate on the current branch vs ${DEV} (or <ref>), merge nothing
-  land                     gate + fast-forward ${DEV} to the current task branch, push ${DEV}
+  land [--verifier pass|fail|skipped] [--reviews <n>]
+                           gate + fast-forward ${DEV} to the current task branch, push ${DEV}
   promote                  fast-forward ${MAIN} to ${DEV} + tag ${cfg.tagPrefix}X.Y.Z, push ${DEV}/${MAIN}/tag
   sync                     delete local branches already in ${DEV}
   backup                   push ${DEV}, ${MAIN} and tags to ${cfg.remote}
