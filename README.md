@@ -212,6 +212,7 @@ main checkout. Đừng đứng terminal/IDE bên trong thư mục đang xoá (Wi
   "handoff": { "dir": ".claude/handoff", "openspecDir": "openspec/changes" },
   "retro": { "days": 7, "fixWindowDays": 7, "bigCommitLines": 400 },
   "guard": { "blockSkipTests": true, "blockManualPush": true, "blockGhPr": true, "blockBranchMoves": true, "blockDestructiveSql": true, "blockLinkedInstall": true },
+  "tickets": { "board": "notion", "tasks": "collection://…", "project": "…" },  // tuỳ chọn: giao việc bằng ticket (skill tickets)
   "remoteSetup": ["npm install"]                 // chỉ chạy trong cloud session
 }
 ```
@@ -232,10 +233,10 @@ The Codex initializer writes `AGENTS.md` and `.agents/` project state. The Claud
 
 ## Phát triển devflow
 
-`plugins/devflow` là nguồn duy nhất cho phần hai runtime dùng chung: `kit/scripts`, `kit/templates` và `install.mjs`.
+`plugins/devflow` là nguồn duy nhất cho phần hai runtime dùng chung: `kit/scripts`, `kit/templates`, `install.mjs` và skill `tickets`.
 Sau khi sửa, chạy `node scripts/sync-codex.mjs` rồi commit cả bản sinh trong `.agents/plugins/devflow`; CI chạy
 `--check` và đỏ nếu hai bản lệch nhau. Tên riêng của runtime nằm ở `kit/scripts/devflow/runtime.mjs` (bản Claude)
-và `scripts/codex-runtime.mjs` (bản Codex). Skill, hook và manifest của Codex vẫn viết tay.
+và `scripts/codex-runtime.mjs` (bản Codex). Skill còn lại, hook và manifest của Codex vẫn viết tay.
 
 Test cả hai bản:
 

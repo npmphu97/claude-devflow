@@ -51,6 +51,8 @@ Commit `chore(devflow): update scripts` qua `npm run ship`.
    - `stopGate` (bản nháp: `true`): hook Stop không cho agent kết thúc lượt trên nhánh task khi nội dung chưa qua
      `check` (cache nên chỉ tốn thời gian một lần cho mỗi nội dung). Gate chậm (> vài phút) mà người dùng không
      muốn → `false`.
+   - `tickets`: giao việc qua bảng ticket Notion thay cho `task-queue.md`? Có → ghi data source và project
+     (định dạng trong skill `devflow:tickets`). Không → bỏ qua.
    - Repo dùng tên nhánh khác (ví dụ `develop` / `master`) → sửa `integrationBranch` / `releaseBranch`.
 5. **Cài tooling** (khi có `package.json`, hỏi trước vì cần mạng):
    `npm i -D @commitlint/cli @commitlint/config-conventional husky`, `npm pkg set scripts.prepare=husky`,

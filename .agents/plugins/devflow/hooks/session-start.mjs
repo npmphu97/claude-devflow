@@ -9,6 +9,7 @@ import { existsSync, readFileSync, readdirSync, appendFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { repoRoot, loadConfig } from '../kit/scripts/devflow/config.mjs';
 import { queueFile, load as loadQueue, itemsOf, readyItems, describe } from '../kit/scripts/devflow/queue-lib.mjs';
+import { ticketNotice } from '../kit/scripts/devflow/tickets.mjs';
 
 let input = '';
 for await (const chunk of process.stdin) input += chunk;
@@ -58,8 +59,10 @@ if (git(['rev-parse', '--verify', '-q', cfg.integrationBranch])) {
   }
 }
 
+const tickets = ticketNotice(cfg);
+if (tickets) console.log(tickets);
 const queue = loadQueue(queueFile(root));
-if (queue.exists) {
+if (queue.exists && !tickets) {
   const mine = branch && itemsOf(queue.sections).find(t => t.section === 'In progress' && t.meta?.branch === branch);
   const { ready } = readyItems(queue.sections);
   console.log(`=== Task queue (.agents/task-queue.md in the main checkout; skill $devflow-queue) ===`);

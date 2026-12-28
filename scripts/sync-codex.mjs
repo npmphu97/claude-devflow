@@ -39,6 +39,12 @@ for (const file of walk(join(FROM, templates))) {
 }
 expected.set(join(TO, 'skills', 'devflow-init', 'install.mjs'), read(join(FROM, 'skills', 'init', 'install.mjs')));
 
+// Skills written once for both runtimes (the others are hand-written per runtime).
+for (const name of ['tickets']) {
+  const text = toCodex(read(join(FROM, 'skills', name, 'SKILL.md'))).replace(`name: ${name}`, `name: devflow-${name}`);
+  expected.set(join(TO, 'skills', `devflow-${name}`, 'SKILL.md'), text);
+}
+
 const stale = [...walk(join(TO, scripts)), ...walk(join(TO, templates))].filter(f => !expected.has(f));
 const outdated = [...expected].filter(([file, content]) => !existsSync(file) || read(file) !== content);
 

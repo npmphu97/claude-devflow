@@ -10,6 +10,7 @@ Quy trình chuẩn cho một task. Chọn cỡ trước, rồi làm tuần tự 
 (gọi tắt `reference.md` bên dưới; đọc mục cần khi được trỏ tới). Repo chưa có `.devflow.json` → đề xuất chạy `/devflow:init` trước.
 
 ## 0. Intake
+- `.devflow.json` có `"tickets"` → yêu cầu, trạng thái và trao đổi nằm trên ticket: theo skill `devflow:tickets` (thay cho queue).
 - Đọc yêu cầu. Thiếu acceptance criteria, phạm vi (module, màn hình, vai trò) hoặc không rõ có đụng
   dữ liệu cũ không → hỏi lại người dùng, dừng tại đây.
 - Viết lại acceptance criteria dạng "Khi … thì …", mỗi tiêu chí kèm **cách chứng minh xong** (test / lệnh /

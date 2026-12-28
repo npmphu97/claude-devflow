@@ -66,6 +66,8 @@ export const DEFAULTS = {
     blockDestructiveSql: true,
     blockLinkedInstall: true, // npm ci / install where node_modules is a link (task worktrees)
   },
+  // Ticket board replacing task-queue.md: { board: "notion", tasks: "collection://…", project, statuses? }.
+  tickets: null,
   // Commands run by the SessionStart hook only in cloud sessions (cloud env var in runtime.mjs).
   remoteSetup: [],
   // Branches a cloud session works on (regex): cloud-push pushes only these.

@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkCommand } from './guard-rules.mjs';
+import { ticketNotice } from './tickets.mjs';
 import { linkedInstallProblem } from './npm-guard.mjs';
 import { RUNTIME } from './runtime.mjs';
 
@@ -960,4 +961,32 @@ describe('npm guard: linked node_modules', () => {
   });
 
   after(() => rmSync(base, { recursive: true, force: true }));
+});
+
+describe('ticket board', () => {
+  const board = { board: 'notion', tasks: 'collection://abc', project: 'p1' };
+
+  it('is announced only when configured', () => {
+    assert.equal(ticketNotice({ tickets: null }), null);
+    assert.match(ticketNotice({ tickets: board }), /collection:\/\/abc.*p1/);
+    assert.ok(ticketNotice({ tickets: board }).includes(RUNTIME.skillRef('tickets')));
+  });
+
+  it('replaces the task queue at session start', { skip: !HOOKS && 'plugin not found' }, () => {
+    const repo = mkdtempSync(join(tmpdir(), 'devflow-tickets-'));
+    spawnSync('git', ['init', '-q'], { cwd: repo });
+    const run = () => spawnSync(process.execPath, [join(HOOKS, 'session-start.mjs')], {
+      cwd: repo, input: JSON.stringify({ cwd: repo }), encoding: 'utf8',
+      env: { ...process.env, CLAUDE_PROJECT_DIR: repo, CLAUDE_CODE_REMOTE: '', CODEX_CLOUD: '' },
+    }).stdout;
+    mkdirSync(join(repo, RUNTIME.stateDir));
+    writeFileSync(join(repo, RUNTIME.stateDir, 'task-queue.md'), '## Ready\n');
+    writeFileSync(join(repo, '.devflow.json'), '{}');
+    assert.match(run(), /Task queue/);
+    writeFileSync(join(repo, '.devflow.json'), JSON.stringify({ tickets: board }));
+    const out = run();
+    assert.match(out, /Tickets: .*notion/);
+    assert.doesNotMatch(out, /Task queue \(/);
+    rmSync(repo, { recursive: true, force: true });
+  });
 });

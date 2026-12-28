@@ -5,6 +5,8 @@ description: Shared task queue (.claude/task-queue.md) of a devflow repo — add
 
 # queue
 
+> `.devflow.json` có `"tickets"` → dùng skill `devflow:tickets`, không dùng queue này.
+
 `.claude/task-queue.md` là **mục lục chung** cho mọi việc (task nhỏ, change OpenSpec lớn). Nó chỉ là
 index — chi tiết nằm ở nơi của nó:
 
