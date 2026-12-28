@@ -32,6 +32,7 @@ Chạy trong subagent: chỉ trả về kết luận + bằng chứng, không tr
 2. Khởi động theo mục trên. Không khởi động được → dừng, báo lỗi thật (dòng log), kết luận `BLOCKED`.
 3. Với mỗi dòng bị chạm: chạy cách kiểm, cả ca đúng và một ca sai / bị cấm nếu có. Thay đổi giao diện: chụp màn
    hình bằng Playwright / trình duyệt nếu có, so với mô tả yêu cầu.
-4. Dừng app.
+4. Dừng app. Repo khai `ui` trong `.devflow.json` và diff chạm UI: chụp mỗi khổ (desktop, và mobile ~390px) rồi
+   ghi bằng `node scripts/devflow/flow.mjs ui-evidence --shot desktop=<png> --shot mobile=<png>` (chỉ khi `PASS`).
 5. Trả về: mỗi tính năng `PASS` / `FAIL` / `BLOCKED` + bằng chứng ngắn (lệnh + dòng kết quả, đường dẫn ảnh).
    Không được kết luận PASS khi chưa thật sự chạy.

@@ -90,6 +90,9 @@ Chạy và đọc kết quả thật, không đoán:
 - **Kiểm app thật** khi thay đổi người dùng thấy được: skill `verify-app` của dự án (chạy trong subagent, trả
   về bằng chứng theo từng tính năng). Dự án chưa có skill đó → chạy luồng vừa sửa bằng tay, dán bằng chứng, và đề
   xuất `$devflow-verify-setup` trong báo cáo. Gate xanh chưa chứng minh tính năng chạy.
+- Repo khai `ui` trong `.devflow.json` và diff chạm vùng UI → `land` / `pr` từ chối tới khi có ảnh chụp từng khổ
+  màn hình của đúng nội dung đó: `node scripts/devflow/flow.mjs ui-evidence --shot desktop=<png> --shot mobile=<png>`.
+  Ảnh phải chụp từ app đang chạy code hiện tại; không dùng ảnh cũ hay ảnh dựng.
 
 **Circuit breaker:** sửa cùng một lỗi 2 lần mà vẫn đỏ → dừng, quay lại pha 2, báo người dùng root
 cause đã biết và chưa biết. Không skip test, không nuốt exception.

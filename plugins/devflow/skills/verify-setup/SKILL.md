@@ -26,7 +26,9 @@ Mẫu: `${CLAUDE_PLUGIN_ROOT}/kit/templates/verify-app-SKILL.md` (biến chưa �
 4. **Chứng minh:** chạy thử skill vừa viết trên nhánh hiện tại (khởi động → 2–3 dòng của bản đồ → dừng). Lệnh nào
    sai thì sửa skill tới khi chạy được; không ghi lệnh chưa từng chạy thành công. Cái gì không tự động được (cần
    người bật VPN, OTP...) → ghi rõ trong skill là `BLOCKED` cần người, kèm lý do.
-5. **CLAUDE.md:** mục "Kiểm app thật" trỏ tới skill (đã có sẵn nếu section devflow là bản ≥ 0.10).
+5. **UI:** app có giao diện → khai `"ui": { "paths": ["^<thư mục UI>/"] }` trong `.devflow.json` (hỏi người dùng nếu
+   không rõ thư mục nào) để `land` đòi ảnh desktop + mobile; skill phải ghi cách chụp hai khổ đó.
+5b. **CLAUDE.md:** mục "Kiểm app thật" trỏ tới skill (đã có sẵn nếu section devflow là bản ≥ 0.10).
 6. **Commit** qua `npm run ship` (`chore(devflow): add verify-app skill`) trên nhánh / worktree của task đang làm,
    hoặc worktree `chore/verify-app` riêng; land khi người dùng bảo.
 

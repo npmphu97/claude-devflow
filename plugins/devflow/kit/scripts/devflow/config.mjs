@@ -66,6 +66,9 @@ export const DEFAULTS = {
     blockDestructiveSql: true,
     blockLinkedInstall: true, // npm ci / install where node_modules is a link (task worktrees)
   },
+  // UI areas: a diff touching them needs screenshots before land / pr (flow ui-evidence).
+  // { paths: ["^frontend/src/"], viewports?: ["desktop", "mobile"] } — paths are regexes; null = off.
+  ui: null,
   // Ticket board replacing task-queue.md: { board: "notion", tasks: "collection://…", project, statuses? }.
   tickets: null,
   // Model per role. { verifier: "sonnet"|"opus"|"haiku"|"fable" }: the skills pass it when they start the

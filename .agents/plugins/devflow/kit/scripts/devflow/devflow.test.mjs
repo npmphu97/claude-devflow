@@ -1086,3 +1086,55 @@ describe('auto handoff hook', () => {
     assert.equal(spawnSync(node, [hook], { input: 'not json', cwd: tmpdir(), encoding: 'utf8' }).status, 0);
   });
 });
+
+describe('UI evidence', () => {
+  const setup = extra => {
+    const repo = mkRepo({
+      '.devflow.json': JSON.stringify({ ...DEV_FLOW_JSON, ...extra }),
+      'web/page.js': 'one\n', 'api.js': 'one\n',
+    });
+    repo.git(['switch', '-qc', 'feat/ui', 'dev']);
+    const change = (file, text) => {
+      writeFileSync(join(repo.root, file), text);
+      repo.git(['commit', '-qm', 'feat(t): change', '--', file]);
+    };
+    return { ...repo, change };
+  };
+  const shots = mkdtempSync(join(tmpdir(), 'devflow-shots-'));
+  roots.push(shots);
+  const png = name => { writeFileSync(join(shots, name), 'x'); return join(shots, name); };
+  const ui = { ui: { paths: ['^web/'] } };
+
+  it('refuses to land UI changes until both viewports are recorded, and again after an edit', () => {
+    const repo = setup(ui);
+    repo.change('web/page.js', 'two\n');
+    const checked = repo.run(FLOW, ['check']);
+    assert.equal(checked.status, 0, checked.stderr);
+    assert.match(checked.stdout, /land will refuse/);
+    let r = repo.run(FLOW, ['land']);
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /no verify-app evidence/);
+
+    r = repo.run(FLOW, ['ui-evidence', '--shot', `desktop=${png('d.png')}`]);
+    assert.match(r.stderr, /missing screenshot for: mobile/);
+    r = repo.run(FLOW, ['ui-evidence', '--shot', `desktop=${png('d.png')}`, '--shot', `mobile=${join(shots, 'none.png')}`]);
+    assert.match(r.stderr, /not a screenshot file/);
+    r = repo.run(FLOW, ['ui-evidence', '--shot', `desktop=${png('d.png')}`, '--shot', `mobile=${png('m.png')}`]);
+    assert.equal(r.status, 0, r.stderr);
+
+    repo.change('web/page.js', 'three\n');
+    assert.notEqual(repo.run(FLOW, ['land']).status, 0);
+    repo.run(FLOW, ['ui-evidence', '--shot', `desktop=${png('d.png')}`, '--shot', `mobile=${png('m.png')}`]);
+    r = repo.run(FLOW, ['land']);
+    assert.equal(r.status, 0, r.stderr + r.stdout);
+  });
+
+  it('asks nothing for non-UI changes or when no UI area is declared', () => {
+    for (const [extra, file] of [[ui, 'api.js'], [{}, 'web/page.js']]) {
+      const repo = setup(extra);
+      repo.change(file, 'two\n');
+      const r = repo.run(FLOW, ['land']);
+      assert.equal(r.status, 0, r.stderr + r.stdout);
+    }
+  });
+});

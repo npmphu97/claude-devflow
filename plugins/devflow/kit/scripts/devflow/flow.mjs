@@ -27,6 +27,7 @@ import { gateKey, gatePassed, markPassed } from './gate-cache.mjs';
 import { queueFile, load as loadQueue, itemsOf, readyItems, describe as describeTask } from './queue-lib.mjs';
 import { RUNTIME } from './runtime.mjs';
 import { recordRun } from './run-log.mjs';
+import { missingEvidence, recordEvidence } from './ui-evidence.mjs';
 
 const REPO_ROOT = repoRoot();
 const cfg = loadConfig(REPO_ROOT);
@@ -115,12 +116,13 @@ function isAncestor(a, b) {
 // ---------- args ----------
 
 function parseArgs(argv) {
-  const opts = { messages: [], messageFile: null, paths: [], flags: new Set() };
+  const opts = { messages: [], messageFile: null, paths: [], shots: [], flags: new Set() };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '-m') opts.messages.push(argv[++i]);
     else if (a === '-F') opts.messageFile = argv[++i]; // multi-line message (npm on Windows cuts newlines in args)
     else if (a === '--base') opts.base = argv[++i];
+    else if (a === '--shot') opts.shots.push(argv[++i]);
     else if (a === '--verifier') opts.verifier = argv[++i];
     else if (a === '--reviews') opts.reviews = Number(argv[++i]);
     else if (a === '--') opts.paths.push(...argv.slice(i + 1)), (i = argv.length);
@@ -565,6 +567,22 @@ async function gate() {
 
 /** `check [--base <ref>] [--ci]`: the land gate alone. --ci (GitHub Actions): no cache, base defaults to
  * <remote>/$GITHUB_BASE_REF on a pull request. */
+/** land / pr only: check stays green so the app can be verified after it. */
+function requireUiEvidence() {
+  if (dryRun) return;
+  const missing = missingEvidence(REPO_ROOT, cfg, BASE);
+  if (missing) {
+    run.step = 'UI evidence';
+    die(missing);
+  }
+}
+
+function uiEvidence(opts) {
+  const error = recordEvidence(REPO_ROOT, cfg, BASE, opts.shots);
+  if (error) die(error);
+  console.log('  ✔ UI evidence recorded for the current content. Editing a UI file makes it stale.');
+}
+
 async function check(opts) {
   logRun('check');
   let override = opts.base ?? null;
@@ -572,6 +590,8 @@ async function check(opts) {
   resolveBase(override);
   await gate();
   console.log(`\n  ✔ check passed vs ${BASE} (same gate as ${hint(GITHUB ? 'pr' : 'land')}; nothing was committed or merged)`);
+  const missing = missingEvidence(REPO_ROOT, cfg, BASE);
+  if (missing) console.log(`\n  ! ${GITHUB ? 'pr' : 'land'} will refuse: ${missing}`);
 }
 
 // ---------- land: task branch → DEV (fast-forward) ----------
@@ -599,6 +619,7 @@ async function land() {
 
   await gate();
 
+  requireUiEvidence();
   run.commits = git(['log', '--format=%h', `${DEV}..HEAD`]).split('\n').filter(Boolean);
   step(`fast-forward ${DEV} → ${branch}`);
   fastForward(DEV, branch);
@@ -974,6 +995,7 @@ async function pr() {
   if (git(['rev-list', '--count', `${BASE}..HEAD`]) === '0' && !dryRun) die(`nothing to open: ${branch} has no commits beyond ${BASE}.`);
 
   await gate();
+  requireUiEvidence();
   run.commits = git(['log', '--format=%h', `${BASE}..HEAD`]).split('\n').filter(Boolean);
 
   step(`push ${branch} to ${remote}`);
@@ -1090,6 +1112,7 @@ switch (command) {
   case 'task': task(opts); break;
   case 'untask': untask(opts); break;
   case 'archive': archive(opts); break;
+  case 'ui-evidence': uiEvidence(opts); break;
   default:
     console.log(`Usage (add --dry-run to any command to only print mutating steps):
   ship -- (-m "feat(scope): subject" [-m "body"] | -F msg.txt) [--verify] [--land] [--promote] [--shared-ok] [--no-cache] <file>...
@@ -1097,6 +1120,8 @@ switch (command) {
   land [--verifier pass|fail|skipped] [--reviews <n>]
                            gate + fast-forward ${DEV} to the current task branch, push ${DEV}
   promote                  fast-forward ${MAIN} to ${DEV} + tag ${cfg.tagPrefix}X.Y.Z, push ${DEV}/${MAIN}/tag
+  ui-evidence --shot desktop=a.png --shot mobile=b.png
+                           record verify-app screenshots for the current UI content (needed by land / pr)
   sync                     delete local branches already in ${DEV}
   backup                   push ${DEV}, ${MAIN} and tags to ${cfg.remote}
   cloud-push               cloud session only: push the current ccr-* branch to ${cfg.remote} as a backup

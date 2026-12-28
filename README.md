@@ -248,6 +248,7 @@ main checkout. Đừng đứng terminal/IDE bên trong thư mục đang xoá (Wi
   "retro": { "days": 7, "fixWindowDays": 7, "bigCommitLines": 400 },
   "guard": { "blockSkipTests": true, "blockManualPush": true, "blockGhPr": true, "blockBranchMoves": true, "blockDestructiveSql": true, "blockLinkedInstall": true },
   "tickets": { "board": "notion", "tasks": "collection://…", "project": "…" },  // tuỳ chọn: giao việc bằng ticket (skill tickets)
+  "ui": { "paths": ["^frontend/src/"] },  // diff chạm UI: land / pr đòi ảnh desktop + mobile (flow ui-evidence)
   "remoteSetup": ["npm install"]                 // chỉ chạy trong cloud session
 }
 ```
