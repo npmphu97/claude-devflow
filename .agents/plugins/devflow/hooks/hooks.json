@@ -23,6 +23,20 @@
         "timeout": 40
       }]
     }],
+    "PreCompact": [{
+      "hooks": [{
+        "type": "command",
+        "command": "node -e \"import(require('node:url').pathToFileURL(process.env.PLUGIN_ROOT + '/hooks/auto-handoff.mjs'))\"",
+        "timeout": 10
+      }]
+    }],
+    "SessionEnd": [{
+      "hooks": [{
+        "type": "command",
+        "command": "node -e \"import(require('node:url').pathToFileURL(process.env.PLUGIN_ROOT + '/hooks/auto-handoff.mjs'))\"",
+        "timeout": 3
+      }]
+    }],
     "Stop": [{
       "hooks": [{
         "type": "command",

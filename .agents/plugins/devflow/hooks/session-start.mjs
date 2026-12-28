@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { repoRoot, loadConfig } from '../kit/scripts/devflow/config.mjs';
 import { queueFile, load as loadQueue, itemsOf, readyItems, describe } from '../kit/scripts/devflow/queue-lib.mjs';
 import { ticketNotice } from '../kit/scripts/devflow/tickets.mjs';
+import { savedState } from '../kit/scripts/devflow/auto-handoff.mjs';
 
 let input = '';
 for await (const chunk of process.stdin) input += chunk;
@@ -58,6 +59,9 @@ if (git(['rev-parse', '--verify', '-q', cfg.integrationBranch])) {
     console.log(`=== OpenSpec: landed in ${cfg.integrationBranch} but not archived — tell the user; archive with 'npm run archive -- <name>' from the main checkout (if the script refuses, $openspec-archive-change in a subagent): ${pending.join(', ')} ===`);
   }
 }
+
+const saved = savedState(root);
+if (saved) console.log(saved);
 
 const tickets = ticketNotice(cfg);
 if (tickets) console.log(tickets);

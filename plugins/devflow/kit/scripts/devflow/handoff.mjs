@@ -8,6 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { repoRoot, loadConfig, commandHint } from './config.mjs';
+import { savedState } from './auto-handoff.mjs';
 
 function git(args, allowFail = false) {
   const r = spawnSync('git', args, { cwd: root ?? process.cwd(), encoding: 'utf8' });
@@ -40,6 +41,8 @@ const rel = change ? `${changesRel}/${change}/handoff.md` : `${cfg.handoff.dir}/
 const file = join(root, rel);
 
 if (process.argv.includes('resume')) {
+  const saved = savedState(root);
+  if (saved) console.log(`${saved}\n`);
   if (!existsSync(file)) {
     console.log(`No handoff note for ${branch} (${rel}). Nothing to resume from — start from the plan / tasks.md.`);
     process.exit(0);

@@ -42,6 +42,11 @@ Không ghi lại nội dung đã có trong code, commit message, `tasks.md` hay 
 3. Ghi chú lệch với thực tế: tin code và git, sửa lại file handoff.
 4. Tiếp tục từ mục "Tiếp theo".
 
+## Tự động
+Khi phiên bị nén hoặc đóng, hook lưu trạng thái git của nhánh task (commit chưa vào `dev`, file chưa commit)
+vào thư mục git của worktree; phiên sau tự đọc. Nó không thay ghi chú này: quyết định, việc tiếp theo, bẫy vẫn
+phải tự viết.
+
 ## Dọn
 Trước khi `land` hoặc trước `$openspec-archive-change`: chuyển "Quyết định đã chốt" vào body commit của task
 (hoặc `design.md` với OpenSpec), rồi xoá file handoff trong một commit.

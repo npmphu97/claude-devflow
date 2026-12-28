@@ -13,6 +13,7 @@ import { ticketNotice } from './tickets.mjs';
 import { readRuns, fixTiming, summarizeRuns } from './run-log.mjs';
 import { linkedInstallProblem } from './npm-guard.mjs';
 import { RUNTIME } from './runtime.mjs';
+import { saveState, savedState } from './auto-handoff.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FLOW = join(HERE, 'flow.mjs');
@@ -1029,5 +1030,59 @@ describe('run log', () => {
     assert.equal(fixTiming(runs, feats, { sha: 'zz', scope: 'x' }), 'unknown');
     assert.equal(summarizeRuns(runs).landed, 2);
     assert.equal(summarizeRuns([]).avgReviews, null);
+  });
+});
+
+describe('auto handoff', () => {
+  it('saves unfinished work without dirtying the tree, and drops the note once landed', () => {
+    const repo = mkRepo({ '.devflow.json': JSON.stringify(DEV_FLOW_JSON), 'a.txt': 'a\n' });
+    const cfg = { integrationBranch: 'dev', releaseBranch: 'main' };
+    assert.equal(saveState(repo.root, cfg, 'PreCompact'), null); // on main: not a task
+    repo.git(['switch', '-qc', 'feat/x', 'dev']);
+    assert.equal(saveState(repo.root, cfg, 'PreCompact'), null); // nothing done yet
+    writeFileSync(join(repo.root, 'a.txt'), 'b\n');
+    repo.git(['commit', '-qam', 'feat(t): first']);
+    writeFileSync(join(repo.root, 'new.txt'), 'n\n');
+    const before = repo.git(['status', '--porcelain']);
+
+    assert.ok(saveState(repo.root, cfg, 'PreCompact'));
+    assert.equal(repo.git(['status', '--porcelain']), before);
+    const text = savedState(repo.root);
+    assert.match(text, /feat\(t\): first/);
+    assert.match(text, /new\.txt/);
+
+    repo.git(['switch', '-q', 'main']);
+    assert.doesNotMatch(savedState(repo.root), /first/); // another branch checked out
+
+    repo.git(['switch', '-q', 'feat/x']);
+    repo.git(['add', '-A']);
+    repo.git(['commit', '-qm', 'feat(t): second']);
+    repo.git(['branch', '-f', 'dev', 'HEAD']);
+    saveState(repo.root, cfg, 'SessionEnd');
+    assert.equal(savedState(repo.root), '');
+  });
+
+  it('lists other task worktrees from the main checkout', () => {
+    const repo = mkRepo({ '.devflow.json': JSON.stringify(DEV_FLOW_JSON), 'a.txt': 'a\n' });
+    assert.equal(repo.run(FLOW, ['task', '--', 'feat/y']).status, 0);
+    const wt = join(repo.root, RUNTIME.stateDir, 'worktrees', 'feat-y');
+    writeFileSync(join(wt, 'a.txt'), 'b\n');
+    saveState(wt, { integrationBranch: 'dev', releaseBranch: 'main' }, 'SessionEnd');
+    assert.match(savedState(repo.root), /Unfinished task worktrees[\s\S]*feat\/y/);
+  });
+});
+
+describe('auto handoff hook', () => {
+  it('writes the note from the hook payload and stays silent outside devflow repos', () => {
+    const hook = join(HERE, '..', '..', '..', 'hooks', 'auto-handoff.mjs');
+    if (!existsSync(hook)) return; // vendored copy: the hooks stay in the plugin
+    const repo = mkRepo({ '.devflow.json': JSON.stringify(DEV_FLOW_JSON), 'a.txt': 'a\n' });
+    repo.git(['switch', '-qc', 'feat/h', 'dev']);
+    writeFileSync(join(repo.root, 'a.txt'), 'b\n');
+    const r = spawnSync(node, [hook], { input: JSON.stringify({ cwd: repo.root, hook_event_name: 'PreCompact' }), encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(r.stdout, '');
+    assert.match(savedState(repo.root), /on PreCompact/);
+    assert.equal(spawnSync(node, [hook], { input: 'not json', cwd: tmpdir(), encoding: 'utf8' }).status, 0);
   });
 });
