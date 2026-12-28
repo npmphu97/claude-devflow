@@ -10,15 +10,50 @@ cho agent cách tự kiểm chứng (gate, `verify-app`, verifier context mới)
 nằm trong skill, CLAUDE.md giữ ngắn; luật máy kiểm được thì giao cho máy (rule, hook) thay vì viết thành lời; độ
 nặng của quy trình theo cỡ task (S / M / L).
 
-## Cài đặt (chỉ local, không đưa lên đâu cả)
+## Cài đặt
+
+Hai nguồn: GitHub (máy chỉ dùng plugin) hoặc thư mục local (máy đang sửa plugin).
 
 Cần: git, Node ≥ 18.
 
 "Marketplace" ở đây chỉ là thư mục này trên máy: `.claude-plugin/marketplace.json` là danh mục để
-Claude Code biết trong thư mục có plugin nào. Không có gì được upload hay công khai, repo cũng không
-cần remote.
+Claude Code biết trong thư mục có plugin nào. Cài từ thư mục local thì không upload gì, repo cũng không cần
+remote.
 
-### Cách 1: cài cố định từ thư mục local (nên dùng)
+### Cài từ GitHub
+
+Claude Code (gõ trong phiên, hoặc thêm `claude` ở đầu để chạy ngoài terminal, bỏ dấu `/`):
+
+```
+/plugin marketplace add npmphu97/claude-devflow
+/plugin install devflow@devflow-local
+```
+
+Cập nhật, rồi khởi động lại Claude Code:
+
+```
+/plugin marketplace update devflow-local
+/plugin update devflow@devflow-local
+```
+
+Codex:
+
+```
+codex plugin marketplace add npmphu97/claude-devflow
+codex plugin add devflow@devflow-local
+```
+
+Cập nhật: `codex plugin marketplace upgrade devflow-local`, chạy lại `codex plugin add devflow@devflow-local`,
+khởi động lại Codex. Hook của Codex phải được duyệt trong `/hooks` mới chạy.
+
+- Bản cài là bản trên nhánh mặc định của GitHub: thay đổi chưa push thì chưa có.
+- Máy đã thêm thư mục local cũng tên `devflow-local`: gỡ trước (`plugin marketplace remove devflow-local`).
+
+Đã thử (Claude Code 2.1.358, Codex CLI 0.180.0, Windows, thư mục cấu hình tạm): thêm marketplace từ GitHub, cài,
+chạy lệnh cập nhật khi chưa có bản mới. Chưa thử: cập nhật lên một version mới thật, mở phiên để xem skill / hook
+của bản cài từ GitHub, macOS và Linux.
+
+### Cách 1: cài cố định từ thư mục local (máy sửa plugin)
 
 Trong Claude Code:
 
