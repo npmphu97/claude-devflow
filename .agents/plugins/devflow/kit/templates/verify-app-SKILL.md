@@ -35,9 +35,3 @@ Chạy trong subagent: chỉ trả về kết luận + bằng chứng, không tr
 4. Dừng app.
 5. Trả về: mỗi tính năng `PASS` / `FAIL` / `BLOCKED` + bằng chứng ngắn (lệnh + dòng kết quả, đường dẫn ảnh).
    Không được kết luận PASS khi chưa thật sự chạy.
-
-
-
-
-
-

@@ -1,18 +1,19 @@
 // Shared task-queue file handling for queue.mjs, `flow.mjs status` and the SessionStart hook.
 //
-// The queue lives in the MAIN checkout (<main>/.agents/task-queue.md) and is gitignored: every task
+// The queue lives in the MAIN checkout (<main>/<state dir>/task-queue.md) and is gitignored: every task
 // worktree and every session reads and writes the same file, and editing it never dirties a branch.
 // Long-term history is git log + archived OpenSpec changes, not this file.
 import { existsSync, readFileSync, writeFileSync, mkdirSync, openSync, closeSync, unlinkSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { mainCheckout } from './config.mjs';
+import { RUNTIME } from './runtime.mjs';
 
 export const SECTIONS = ['In progress', 'Ready', 'Waiting', 'Done'];
 const ID_RE = /\bT-(\d+)\b/;
 
 export function queueFile(cwd = process.cwd()) {
   const main = mainCheckout(cwd);
-  return main && join(main, '.agents', 'task-queue.md');
+  return main && join(main, RUNTIME.stateDir, 'task-queue.md');
 }
 
 /** "- [ ] T-042: title (k: v; k2: v2)" → { done, id, title, meta } */
@@ -158,8 +159,3 @@ export function describe(it, { root, hideBlockedBy = false } = {}) {
   if (it.meta?.reason) bits.push(`chờ: ${it.meta.reason}`);
   return `${it.id}: ${it.title}${bits.length ? ` (${bits.join('; ')})` : ''}`;
 }
-
-
-
-
-

@@ -21,6 +21,8 @@ function pushSegments(cmd) {
 
 /** github mode: why this push is not allowed, or null. Allowed: plain push of a task branch matching
  * pushBranches (optionally -u / --set-upstream, an explicit remote, `HEAD` or `branch` / `branch:branch`). */
+import { RUNTIME } from './runtime.mjs';
+
 export function githubPushProblem(tokens, { dev, main, current, pushBranches }) {
   const protectedNames = new Set([dev, main]);
   const bad = tokens.find(t => /^(-f|--force|--force-with-lease.*|--force-if-includes|--mirror|--all|--tags|--follow-tags|--delete|-d|--prune)$/.test(t));
@@ -63,27 +65,27 @@ export function buildRules({ dev, main, current, guard, mode = 'local', pushBran
   });
   else if (guard.blockManualPush) rules.push({
     re: new RegExp(`${SEG}git(\\.exe)?(\\s+-[^\\s]+(\\s+[^\\-\\s][^\\s]*)?)*\\s+push(\\s|$)`, 'm'),
-    msg: `manual git push is not allowed: land / promote / backup push the integration and release branches and tags; task branches stay local (skill devflow:ship). In a cloud session (branch ccr-*) use cloud-push.`,
+    msg: `manual git push is not allowed: land / promote / backup push the integration and release branches and tags; task branches stay local (skill ${RUNTIME.skillRef('ship')}). In a cloud session (branch ccr-*) use cloud-push.`,
   });
 
   if (guard.blockGhPr && github) rules.push({
     re: new RegExp(`${SEG}gh(\\.exe)?\\s+(pr\\s+(merge|close|ready\\s+--undo)|release\\s+(create|delete|edit|upload)|repo\\s+(delete|edit|rename)|api\\s[^|;&\\n]*(-X|--method)\\s*(DELETE|PUT|PATCH))(\\s|$)`, 'm'),
-    msg: 'github mode: the agent may read and open pull requests, not merge / close them, release, or change the repo — a human merges after CI and review (skill devflow:ship).',
+    msg: `github mode: the agent may read and open pull requests, not merge / close them, release, or change the repo — a human merges after CI and review (skill ${RUNTIME.skillRef('ship')}).`,
   });
   else if (guard.blockGhPr) rules.push({
     re: new RegExp(`${SEG}gh(\\.exe)?\\s+(pr|release|run)\\s`, 'm'),
-    msg: 'no PR / GitHub release / workflow runs in the local flow: the remote is only a backup (skill devflow:ship).',
+    msg: `no PR / GitHub release / workflow runs in the local flow: the remote is only a backup (skill ${RUNTIME.skillRef('ship')}).`,
   });
 
   if (guard.blockBranchMoves) {
     rules.push({
       re: new RegExp(`git\\s[^|;&\\\\n]*(update-ref\\s+(refs/heads/)?${BRANCHES}|branch\\s+(-f|--force|-M|-D)\\s+${BRANCHES})(\\s|$)`, ''),
-      msg: `${dev}/${main} only move by fast-forward via land / promote (skill devflow:ship).`,
+      msg: `${dev}/${main} only move by fast-forward via land / promote (skill ${RUNTIME.skillRef('ship')}).`,
     });
     // checkout -B / switch -C recreate the branch at another commit — same as moving it.
     rules.push({
       re: new RegExp(`${SEG}git(\\.exe)?\\s+(checkout\\s+(-B|--orphan)|switch\\s+(-C|--orphan))\\s+${BRANCHES}(\\s|$)`, 'm'),
-      msg: `${dev}/${main} only move by fast-forward via land / promote — do not recreate them with checkout -B / switch -C (skill devflow:ship).`,
+      msg: `${dev}/${main} only move by fast-forward via land / promote — do not recreate them with checkout -B / switch -C (skill ${RUNTIME.skillRef('ship')}).`,
     });
     // A hand-typed merge onto a protected branch creates a merge commit; the flow only
     // fast-forwards. (flow.mjs itself runs `merge --ff-only` via child_process, which this
@@ -93,7 +95,7 @@ export function buildRules({ dev, main, current, guard, mode = 'local', pushBran
       // github mode: a pushed task branch is updated by merging the base into it (no rebase + force push);
       // merging INTO a protected branch is still the PR's job.
       when: github ? () => current === dev || current === main : undefined,
-      msg: github ? `no git merge on ${current}: it only moves by a merged pull request (github mode).` : `no hand-typed git merge: task branches reach ${dev} through land (gate + fast-forward), ${dev} reaches ${main} through promote (skill devflow:ship).`,
+      msg: github ? `no git merge on ${current}: it only moves by a merged pull request (github mode).` : `no hand-typed git merge: task branches reach ${dev} through land (gate + fast-forward), ${dev} reaches ${main} through promote (skill ${RUNTIME.skillRef('ship')}).`,
     });
     // reset --hard while ON a protected branch (or naming one) would rewrite its history.
     rules.push({

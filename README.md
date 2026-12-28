@@ -229,3 +229,17 @@ Luật có sẵn (không cần cấu hình): disable / focus test (JUnit, Jest/J
 The Codex port is packaged at `.agents/plugins/devflow` with Codex skills and lifecycle hooks. Its local marketplace catalog is `.agents/plugins/marketplace.json`. The personal local marketplace is registered at `~/.agents/plugins/marketplace.json`; restart Codex to discover **Devflow**, then review/trust its hooks before enabling them. For another machine, add this repository marketplace in Codex Plugins. Invoke workflows with skills such as `$devflow-dev-loop` and `$devflow-init`.
 
 The Codex initializer writes `AGENTS.md` and `.agents/` project state. The Claude Code package and setup instructions above remain available separately.
+
+## Phát triển devflow
+
+`plugins/devflow` là nguồn duy nhất cho phần hai runtime dùng chung: `kit/scripts`, `kit/templates` và `install.mjs`.
+Sau khi sửa, chạy `node scripts/sync-codex.mjs` rồi commit cả bản sinh trong `.agents/plugins/devflow`; CI chạy
+`--check` và đỏ nếu hai bản lệch nhau. Tên riêng của runtime nằm ở `kit/scripts/devflow/runtime.mjs` (bản Claude)
+và `scripts/codex-runtime.mjs` (bản Codex). Skill, hook và manifest của Codex vẫn viết tay.
+
+Test cả hai bản:
+
+```bash
+node --test plugins/devflow/kit/scripts/devflow/devflow.test.mjs
+node --test .agents/plugins/devflow/kit/scripts/devflow/devflow.test.mjs
+```

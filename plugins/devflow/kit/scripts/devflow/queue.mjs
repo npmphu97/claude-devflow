@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// Mechanical part of the /devflow:queue skill: a shared task queue in <main checkout>/.claude/task-queue.md.
+// Mechanical part of the queue skill: a shared task queue in <main checkout>/<state dir>/task-queue.md.
 //
 // The queue is an INDEX, not the details:
 //   - small task  → lives on its branch (one worktree per task)
 //   - big task    → lives in openspec/changes/<name>/ (checklist in tasks.md)
-//   - session state → handoff note (.claude/handoff/<branch>.md)
+//   - session state → handoff note (<state dir>/handoff/<branch>.md)
 // The queue only answers: what is left, what can be done now, what is stuck.
 //
 // One file for everyone: it sits in the main checkout and is gitignored, so every task worktree and
@@ -31,6 +31,7 @@ import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mainCheckout } from './config.mjs';
+import { RUNTIME } from './runtime.mjs';
 import {
   SECTIONS, queueFile, load, save, withLock, itemsOf, findItem, nextId, openBlocker, readyItems, describe,
 } from './queue-lib.mjs';
@@ -93,7 +94,7 @@ const str = v => (v && v !== true ? v : null);
 
 function cmdStatus() {
   const { sections, exists } = load(FILE);
-  if (!exists) return console.log('no .claude/task-queue.md — add the first task with: npm run queue -- add --title "..."');
+  if (!exists) return console.log(`no ${RUNTIME.stateDir}/task-queue.md — add the first task with: npm run queue -- add --title "..."`);
   const all = itemsOf(sections);
   const count = s => all.filter(i => i.section === s).length;
   console.log(`queue: ${count('In progress')} in progress · ${count('Ready')} ready · ${count('Waiting')} waiting · ${count('Done')} done`);

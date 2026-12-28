@@ -25,6 +25,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { repoRoot, mainCheckout, loadConfig, commandHint, baseRef, githubSlug } from './config.mjs';
 import { gateKey, gatePassed, markPassed } from './gate-cache.mjs';
 import { queueFile, load as loadQueue, itemsOf, readyItems, describe as describeTask } from './queue-lib.mjs';
+import { RUNTIME } from './runtime.mjs';
 
 const REPO_ROOT = repoRoot();
 const cfg = loadConfig(REPO_ROOT);
@@ -188,7 +189,7 @@ function task(opts) {
     if (dryRun) console.log(`  [dry-run] link ${dir} → ${target}`);
     else symlinkSync(target, join(path, dir), isWin ? 'junction' : 'dir');
   }
-  console.log(`\n  ✔ ready. Codex: use the printed worktree path as the working directory for subsequent commands. Human: cd "${path}"`);
+  console.log(`\n  ✔ ready. ${RUNTIME.enterWorktree(path)}. Human: cd "${path}"`);
 }
 
 /** Delete a local branch only when the integration branch already contains it. */
@@ -593,7 +594,7 @@ async function land() {
     exec('git', ['switch', DEV]);
     deleteIfMerged(branch);
   } else {
-    console.log(`  Next: return to the main checkout, then run: ${hint('untask')} -- ${branch}`);
+    console.log(`  Next: ${RUNTIME.leaveWorktree}, then from the main checkout: ${hint('untask')} -- ${branch}`);
   }
 }
 
@@ -709,7 +710,7 @@ function doctor() {
   const bad = m => { problems.push(m); console.log(`  ✖ ${m}`); };
 
   step('doctor: repo readiness');
-  if (!cfg.found) warn('no .devflow.json — using defaults (dev → main, origin backup, no gate areas). Run $devflow-init to opt in.');
+  if (!cfg.found) warn(`no .devflow.json — using defaults (dev → main, origin backup, no gate areas). Run ${RUNTIME.skill('init')} to opt in.`);
   const remoteRef = b => cfg.remote && git(['rev-parse', '--verify', '--quiet', `refs/remotes/${cfg.remote}/${b}`], { allowFail: true }) !== null;
   for (const [label, b] of [['integration', DEV], ['release', MAIN]]) {
     if (branchExists(b)) ok(`${label} branch '${b}' exists`);
@@ -722,7 +723,7 @@ function doctor() {
     if (!url) bad(`github mode needs the remote '${cfg.remote}'.`);
     else ok(`remote ${cfg.remote}: ${githubSlug(url) ?? url}`);
     try { new RegExp(cfg.github.pushBranches); ok(`github.pushBranches: ${cfg.github.pushBranches}`); } catch (e) { bad(`github.pushBranches is not a valid regex: ${e.message}`); }
-    if (!existsSync(join(REPO_ROOT, '.github', 'workflows', 'devflow-gate.yml'))) warn('no .github/workflows/devflow-gate.yml — CI does not run the gate on pull requests (rerun $devflow-init --github).');
+    if (!existsSync(join(REPO_ROOT, '.github', 'workflows', 'devflow-gate.yml'))) warn(`no .github/workflows/devflow-gate.yml — CI does not run the gate on pull requests (rerun ${RUNTIME.skill('init')} --github).`);
     else ok('CI runs the gate: .github/workflows/devflow-gate.yml');
     if (spawnSync('gh', ['auth', 'status'], { stdio: 'ignore' }).status !== 0) warn('gh CLI not installed / not logged in — pr prints what is needed to open the PR (GitHub tools or a compare URL).');
     else ok('gh CLI logged in');
@@ -851,7 +852,7 @@ function sync() {
     if ([DEV, MAIN].includes(b)) continue;
     const where = checkedOut.get(b);
     if (where) {
-      console.log(`  ! kept ${b}: checked out in ${where}. When done there: return to the main checkout, ` +
+      console.log(`  ! kept ${b}: checked out in ${where}. When done there: ${RUNTIME.leaveWorktree}, ` +
         `then from the main checkout: ${hint('untask')} -- ${b}`);
       continue;
     }
@@ -895,7 +896,7 @@ function discardTask(branch, wt) {
 /** From the main checkout: worktree chore/archive-<name> from DEV → `openspec archive -y` → commit → land →
  * untask. Refuses (before touching anything) unless the change is in DEV with every task ticked; when the
  * OpenSpec CLI itself refuses (e.g. spec conflict) the worktree is discarded and the caller falls back to
- * the interactive $openspec-archive-change skill. --no-land stops after the commit, leaving the worktree. */
+ * the interactive archive skill. --no-land stops after the commit, leaving the worktree. */
 function archive(opts) {
   const name = opts.paths[0];
   if (!name || !CHANGE_NAME.test(name)) die(`usage: ${hint('archive')} -- <change-name> [--no-land]`);
@@ -907,7 +908,7 @@ function archive(opts) {
   const total = (tasks.match(/^\s*- \[[ xX]\]/gm) ?? []).length;
   const open = (tasks.match(/^\s*- \[ \]/gm) ?? []).length;
   if (total === 0 || open > 0) {
-    die(`${name}: ${open} of ${total} task(s) not done — not archiving automatically. Use $openspec-archive-change (it asks what to do).`);
+    die(`${name}: ${open} of ${total} task(s) not done — not archiving automatically. Use ${RUNTIME.archiveSpecSkill} (it asks what to do).`);
   }
 
   const branch = `chore/archive-${name}`;
@@ -918,7 +919,7 @@ function archive(opts) {
   step(`openspec archive ${name}`);
   if (!openspecArchive(wt, name)) {
     if (!dryRun) discardTask(branch, wt);
-    die(`openspec archive refused ${name} (worktree discarded, nothing changed). Use $openspec-archive-change.`);
+    die(`openspec archive refused ${name} (worktree discarded, nothing changed). Use ${RUNTIME.archiveSpecSkill}.`);
   }
   if (!dryRun && !git(['-C', wt, 'status', '--porcelain', '--', dir])) {
     discardTask(branch, wt);
@@ -1090,9 +1091,3 @@ switch (command) {
   archive -- <change> [--no-land]  main checkout: archive a landed OpenSpec change, land it, untask`);
     process.exit(command && command !== 'help' ? 1 : 0);
 }
-
-
-
-
-
-

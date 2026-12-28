@@ -20,9 +20,3 @@ Quy ước (xem skill `$devflow-queue`):
 ## Waiting
 
 ## Done
-
-
-
-
-
-

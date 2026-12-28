@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Remove task worktrees (git registration + the folder under .agents/worktrees/) when the usual
-// `npm run untask` cannot: leftover folder after a "Permission denied", an
-// worktree cleanup reported no-op because the worktree came from an earlier session, or a folder git no longer knows.
+// Remove task worktrees (git registration + the folder under <state dir>/worktrees/) when the usual
+// `npm run untask` (or the runtime's worktree tool) cannot: leftover folder after a "Permission denied", a
+// worktree that came from an earlier session, or a folder git no longer knows.
 //
 // Usage (from the main checkout, or anywhere outside the folders being removed):
 //   npm run worktrees:clean                      list every worktree and what would happen (changes nothing)
@@ -17,6 +17,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, lstatSync, readdirSync, rmSync, unlinkSync, rmdirSync } from 'node:fs';
 import { basename, join, resolve, sep } from 'node:path';
 import { loadConfig, mainCheckout } from './config.mjs';
+import { RUNTIME } from './runtime.mjs';
 
 const args = process.argv.slice(2);
 const yes = args.includes('--yes');
@@ -38,7 +39,7 @@ const mainRoot = mainCheckout(); // also from inside a worktree
 if (!mainRoot) die('not inside a git repository');
 const DEV = loadConfig(mainRoot).integrationBranch;
 process.chdir(mainRoot); // never stand inside a folder we are about to delete
-const treesDir = join(mainRoot, '.agents', 'worktrees');
+const treesDir = join(mainRoot, RUNTIME.stateDir, 'worktrees');
 
 // ---- what git knows ----
 const registered = []; // {path, branch, prunable}
@@ -74,7 +75,7 @@ for (const w of tasks) {
 for (const p of orphans) plan.push({ kind: 'orphan folder', label: basename(p), path: p, branch: null, safe: true, why: 'not a git worktree' });
 
 if (!plan.length) {
-  console.log('No worktrees under .agents/worktrees.');
+  console.log(`No worktrees under ${RUNTIME.stateDir}/worktrees.`);
   process.exit(0);
 }
 console.log(`Main checkout: ${mainRoot}\n`);
@@ -135,13 +136,6 @@ for (const x of plan) {
 }
 git(['worktree', 'prune'], { cwd: mainRoot, allowFail: true });
 if (failed) {
-  console.log(`\n✖ ${failed} folder(s) could not be deleted (EPERM = some process still has the folder as its current directory,\n  typically a terminal, IDE window or Codex session opened there). Close it and run again.`);
+  console.log(`\n✖ ${failed} folder(s) could not be deleted (EPERM = some process still has the folder as its current directory,\n  typically a terminal, IDE window or ${RUNTIME.agentName} session opened there). Close it and run again.`);
   process.exit(1);
 }
-
-
-
-
-
-
-

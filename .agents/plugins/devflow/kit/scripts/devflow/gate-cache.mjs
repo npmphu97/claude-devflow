@@ -44,8 +44,3 @@ export const passedTree = root => existsSync(cacheFile(root)) ? readFileSync(cac
 export const gatePassed = (root, key) => !!key && existsSync(cacheFile(root)) && readFileSync(cacheFile(root), 'utf8') === key;
 
 export const markPassed = (root, key) => key && writeFileSync(cacheFile(root), key);
-
-
-
-
-

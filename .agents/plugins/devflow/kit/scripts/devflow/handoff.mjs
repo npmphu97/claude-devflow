@@ -98,8 +98,3 @@ mkdirSync(dirname(file), { recursive: true });
 writeFileSync(file, note);
 console.log(`✔ wrote ${rel} — fill the <...> fields (keep it ≤ ~30 lines), then commit it:\n` +
   `  ${commandHint(root, 'ship')} -- -m "chore: update handoff for ${branch}" ${rel}\n\n${note}`);
-
-
-
-
-

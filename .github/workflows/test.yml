@@ -21,8 +21,15 @@ jobs:
           node-version: ${{ matrix.node }}
       - name: git identity for the throwaway test repos
         run: git config --global user.email ci@example.com && git config --global user.name CI
-      - name: devflow self-tests (guard rules, flow, hooks)
+      - name: Codex package is generated from plugins/devflow
+        run: node scripts/sync-codex.mjs --check
+      - name: devflow self-tests (guard rules, flow, hooks) — Claude Code plugin
         env:
           CLAUDE_PLUGIN_ROOT: ${{ github.workspace }}/plugins/devflow
           DEVFLOW_NO_GH: '1'
         run: node --test plugins/devflow/kit/scripts/devflow/devflow.test.mjs
+      - name: devflow self-tests — Codex package
+        env:
+          PLUGIN_ROOT: ${{ github.workspace }}/.agents/plugins/devflow
+          DEVFLOW_NO_GH: '1'
+        run: node --test .agents/plugins/devflow/kit/scripts/devflow/devflow.test.mjs

@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkCommand } from './guard-rules.mjs';
+import { RUNTIME } from './runtime.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FLOW = join(HERE, 'flow.mjs');
@@ -17,8 +18,10 @@ const QUEUE = join(HERE, 'queue.mjs');
 const WCLEAN = join(HERE, 'worktrees-clean.mjs');
 // The hooks ship with the plugin, not with the vendored scripts: found next to the kit in the plugin, or via
 // CLAUDE_PLUGIN_ROOT; otherwise (a project without the plugin path) their tests are skipped.
-const HOOKS = [join(HERE, '..', '..', '..', 'hooks'), process.env.CLAUDE_PLUGIN_ROOT && join(process.env.CLAUDE_PLUGIN_ROOT, 'hooks')]
+const HOOKS = [join(HERE, '..', '..', '..', 'hooks'), process.env.DEVFLOW_PLUGIN_ROOT && join(process.env.DEVFLOW_PLUGIN_ROOT, 'hooks'),
+  process.env.CLAUDE_PLUGIN_ROOT && join(process.env.CLAUDE_PLUGIN_ROOT, 'hooks')]
   .find(d => d && existsSync(join(d, 'stop-gate.mjs')));
+const CODEX = RUNTIME.id === 'codex';
 const node = process.execPath;
 const ctx = (current, guard = {}) => ({
   dev: 'dev', main: 'main', current,
@@ -134,7 +137,7 @@ describe('flow: task → ship → check → land → promote', () => {
   });
 
   it('ship commits only the listed files with a conventional message', () => {
-    const wt = join(repo.root, '.claude', 'worktrees', 'feat-thing');
+    const wt = join(repo.root, RUNTIME.stateDir, 'worktrees', 'feat-thing');
     writeFileSync(join(wt, 'a.txt'), 'a\nb\n');
     const r = repo.run(FLOW, ['ship', '-m', 'feat(t): add thing', 'a.txt'], { cwd: wt });
     assert.equal(r.status, 0, r.stderr);
@@ -142,13 +145,13 @@ describe('flow: task → ship → check → land → promote', () => {
   });
 
   it('ship rejects a non-conventional message', () => {
-    const r = repo.run(FLOW, ['ship', '-m', 'oops no format', 'a.txt'], { cwd: join(repo.root, '.claude', 'worktrees', 'feat-thing') });
+    const r = repo.run(FLOW, ['ship', '-m', 'oops no format', 'a.txt'], { cwd: join(repo.root, RUNTIME.stateDir, 'worktrees', 'feat-thing') });
     assert.notEqual(r.status, 0);
     assert.match(r.stderr + r.stdout, /Conventional Commit/);
   });
 
   it('check runs the gate and land fast-forwards dev', () => {
-    const wt = join(repo.root, '.claude', 'worktrees', 'feat-thing');
+    const wt = join(repo.root, RUNTIME.stateDir, 'worktrees', 'feat-thing');
     let r = repo.run(FLOW, ['check'], { cwd: wt });
     assert.equal(r.status, 0, r.stderr + r.stdout);
     r = repo.run(FLOW, ['land'], { cwd: wt });
@@ -180,7 +183,7 @@ describe('flow: gate cache, parallel areas, isolated ship, cloud-push', () => {
   const taskBranch = (repo, name) => {
     const r = repo.run(FLOW, ['task', '--', name]);
     assert.equal(r.status, 0, r.stderr);
-    return join(repo.root, '.claude', 'worktrees', name.replace('/', '-'));
+    return join(repo.root, RUNTIME.stateDir, 'worktrees', name.replace('/', '-'));
   };
 
   it('gate is skipped for the same HEAD on a clean tree; --no-cache reruns it', () => {
@@ -406,7 +409,7 @@ describe('flow: github mode', () => {
     const { repo, remoteSha } = setup();
     let r = repo.run(FLOW, ['task', '--', 'feat/gh'], { env });
     assert.equal(r.status, 0, r.stderr + r.stdout);
-    const wt = join(repo.root, '.claude', 'worktrees', 'feat-gh');
+    const wt = join(repo.root, RUNTIME.stateDir, 'worktrees', 'feat-gh');
     writeFileSync(join(wt, 'a.txt'), 'a\nb\n');
     assert.equal(repo.run(FLOW, ['ship', '-m', 'feat(t): via pr', 'a.txt'], { cwd: wt, env }).status, 0);
     const mainBefore = remoteSha('main');
@@ -538,7 +541,7 @@ describe('doctor', () => {
 
 describe('queue', () => {
   const q = (repo, args) => repo.run(QUEUE, args);
-  const queueFile = repo => readFileSync(join(repo.root, '.claude', 'task-queue.md'), 'utf8');
+  const queueFile = repo => readFileSync(join(repo.root, RUNTIME.stateDir, 'task-queue.md'), 'utf8');
 
   it('add hands out sequential IDs and appends to Ready', () => {
     const repo = mkRepo({ '.devflow.json': JSON.stringify(DEV_FLOW_JSON) });
@@ -591,7 +594,7 @@ describe('queue', () => {
     r = q(repo, ['done', 'T-001']);
     assert.match(r.stdout, /done \(20\d\d-\d\d-\d\d\)/);
     // backdate the done item, then prune
-    const f = join(repo.root, '.claude', 'task-queue.md');
+    const f = join(repo.root, RUNTIME.stateDir, 'task-queue.md');
     writeFileSync(f, readFileSync(f, 'utf8').replace(/done: 20\d\d-\d\d-\d\d/, 'done: 2020-01-01'));
     r = q(repo, ['prune', '--days', '7']);
     assert.match(r.stdout, /pruned 1/);
@@ -611,12 +614,12 @@ describe('queue', () => {
     q(repo, ['add', '--title', 'first']);
     let r = q(repo, ['start', 'T-001', '--branch', 'feat/first']);
     assert.equal(r.status, 0, r.stderr + r.stdout);
-    const wt = join(repo.root, '.claude', 'worktrees', 'feat-first');
+    const wt = join(repo.root, RUNTIME.stateDir, 'worktrees', 'feat-first');
     r = repo.run(QUEUE, ['add', '--title', 'from worktree'], { cwd: wt });
     assert.equal(r.status, 0, r.stderr);
     assert.match(queueFile(repo), /T-002: from worktree/);
-    assert.ok(!existsSync(join(wt, '.claude', 'task-queue.md')), 'worktree must not get its own queue copy');
-    assert.ok(!existsSync(join(repo.root, '.claude', 'task-queue.md.lock')), 'lock released');
+    assert.ok(!existsSync(join(wt, RUNTIME.stateDir, 'task-queue.md')), 'worktree must not get its own queue copy');
+    assert.ok(!existsSync(join(repo.root, RUNTIME.stateDir, 'task-queue.md.lock')), 'lock released');
   });
 
   it('start --branch claims with a worktree; a second claim or a blocked task is refused', () => {
@@ -628,18 +631,18 @@ describe('queue', () => {
     assert.match(r.stderr, /not ready: waits on T-001/);
     r = q(repo, ['start', 'T-001', '--branch', 'feat/base']);
     assert.equal(r.status, 0, r.stderr + r.stdout);
-    assert.ok(existsSync(join(repo.root, '.claude', 'worktrees', 'feat-base')), 'worktree created');
+    assert.ok(existsSync(join(repo.root, RUNTIME.stateDir, 'worktrees', 'feat-base')), 'worktree created');
     assert.match(repo.git(['branch', '--list', 'feat/base']), /feat\/base/);
     r = q(repo, ['start', 'T-001', '--branch', 'feat/base-again']);
     assert.notEqual(r.status, 0);
     assert.match(r.stderr, /already claimed \(branch feat\/base\)/);
-    assert.ok(!existsSync(join(repo.root, '.claude', 'task-queue.md.lock')), 'lock released after a refused claim');
+    assert.ok(!existsSync(join(repo.root, RUNTIME.stateDir, 'task-queue.md.lock')), 'lock released after a refused claim');
   });
 
   it('a failed worktree creation undoes the claim', () => {
     const repo = mkRepo({ '.devflow.json': JSON.stringify(DEV_FLOW_JSON) });
     q(repo, ['add', '--title', 'x']);
-    mkdirSync(join(repo.root, '.claude', 'worktrees', 'feat-x'), { recursive: true }); // flow task refuses an existing path
+    mkdirSync(join(repo.root, RUNTIME.stateDir, 'worktrees', 'feat-x'), { recursive: true }); // flow task refuses an existing path
     const r = q(repo, ['start', 'T-001', '--branch', 'feat/x']);
     assert.notEqual(r.status, 0);
     assert.match(r.stderr, /claim of T-001 undone/);
@@ -669,7 +672,7 @@ describe('status', () => {
     repo.run(QUEUE, ['add', '--title', 'still ready']);
     let r = repo.run(QUEUE, ['start', 'T-001', '--branch', 'feat/claimed']);
     assert.equal(r.status, 0, r.stderr + r.stdout);
-    const wt = join(repo.root, '.claude', 'worktrees', 'feat-claimed');
+    const wt = join(repo.root, RUNTIME.stateDir, 'worktrees', 'feat-claimed');
     writeFileSync(join(wt, 'n.txt'), 'n\n');
     repo.git(['add', 'n.txt'], { cwd: wt });
     repo.git(['commit', '-qm', 'feat: n'], { cwd: wt });
@@ -687,7 +690,7 @@ describe('worktrees:clean', () => {
   function mkWtRepo() {
     const repo = mkRepo({ '.devflow.json': JSON.stringify(DEV_FLOW_JSON) });
     const wt = (name, branch) => {
-      const p = join(repo.root, '.claude', 'worktrees', name);
+      const p = join(repo.root, RUNTIME.stateDir, 'worktrees', name);
       repo.git(['worktree', 'add', '-b', branch, p, 'dev']);
       return p;
     };
@@ -707,7 +710,7 @@ describe('worktrees:clean', () => {
     repo.git(['merge', '-q', '--ff-only', 'feat/done']);
     const wip = wt('feat-wip', 'feat/wip');
     writeFileSync(join(wip, 'dirty.txt'), 'dirty\n');
-    mkdirSync(join(repo.root, '.claude', 'worktrees', 'orphan'));
+    mkdirSync(join(repo.root, RUNTIME.stateDir, 'worktrees', 'orphan'));
     const r = repo.run(WCLEAN, []);
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stdout, /✔ safe.*feat\/done/);
@@ -726,7 +729,7 @@ describe('worktrees:clean', () => {
     repo.git(['merge', '-q', '--ff-only', 'feat/done']);
     const wip = wt('feat-wip', 'feat/wip');
     writeFileSync(join(wip, 'dirty.txt'), 'dirty\n');
-    const orphan = join(repo.root, '.claude', 'worktrees', 'orphan');
+    const orphan = join(repo.root, RUNTIME.stateDir, 'worktrees', 'orphan');
     mkdirSync(orphan);
     const r = repo.run(WCLEAN, ['--', '--yes']);
     assert.equal(r.status, 0, r.stderr);
@@ -791,11 +794,14 @@ renameSync('openspec/changes/' + process.argv[3], 'openspec/changes/archive/' + 
 describe('hooks: stop gate, format on edit', { skip: !HOOKS && 'plugin hooks not found (set CLAUDE_PLUGIN_ROOT to the devflow plugin to run them)' }, () => {
   const hook = (repo, name, payload) => repo.run(join(HOOKS, name), [], { input: JSON.stringify(payload) });
   const blocks = r => (assert.equal(r.status, 0, r.stderr), /"decision":"block"/.test(r.stdout));
+  const edited = (repo, file, verb = 'Update') => CODEX
+    ? { cwd: repo.root, tool_name: 'apply_patch', tool_input: { command: `*** Begin Patch\n*** ${verb} File: ${file}\n*** End Patch` } }
+    : { tool_name: 'Edit', tool_input: { file_path: join(repo.root, file) } };
 
   it('stop gate blocks a task branch whose content has not passed check, once per stop', () => {
     const repo = mkRepo({ '.devflow.json': JSON.stringify({ ...DEV_FLOW_JSON, stopGate: true }), 'a.txt': 'a\n' });
     assert.equal(repo.run(FLOW, ['task', '--', 'feat/stop']).status, 0);
-    const wt = join(repo.root, '.claude', 'worktrees', 'feat-stop');
+    const wt = join(repo.root, RUNTIME.stateDir, 'worktrees', 'feat-stop');
     assert.equal(blocks(hook(repo, 'stop-gate.mjs', { cwd: wt })), false); // nothing changed yet
     writeFileSync(join(wt, 'a.txt'), 'a\nb\n');
     assert.equal(blocks(hook(repo, 'stop-gate.mjs', { cwd: wt })), true);
@@ -828,20 +834,71 @@ describe('hooks: stop gate, format on edit', { skip: !HOOKS && 'plugin hooks not
     const cfg = { ...DEV_FLOW_JSON, areas: [{ name: 'web', paths: ['web/'], commands: [], format: fmt }] };
     const repo = mkRepo({ '.devflow.json': JSON.stringify(cfg), 'web/src/a.js': 'a\n', 'web/b.txt': 'b\n', 'c.js': 'c\n' });
     for (const f of ['web/src/a.js', 'web/b.txt', 'c.js']) {
-      assert.equal(hook(repo, 'format-on-edit.mjs', { tool_name: 'Edit', tool_input: { file_path: join(repo.root, f) } }).status, 0);
+      assert.equal(hook(repo, 'format-on-edit.mjs', edited(repo, f)).status, 0);
     }
     assert.equal(readFileSync(join(repo.root, 'web/src/a.js'), 'utf8'), 'a\nfmt\n');
     assert.equal(readFileSync(join(repo.root, 'web/b.txt'), 'utf8'), 'b\n'); // extension not listed
     assert.equal(readFileSync(join(repo.root, 'c.js'), 'utf8'), 'c\n'); // no area owns it
   });
 
-  it('format hook passes a hostile file name as one argument, not as shell syntax', { skip: process.platform === 'win32' && 'POSIX quoting' }, () => {
+  it('format hook resolves moved files from the patch working directory', { skip: !CODEX && 'apply_patch payload' }, () => {
+    const fmt = { run: `node -e "require('fs').appendFileSync(process.argv[1], 'fmt\\n')"` };
+    const config = JSON.stringify({ ...DEV_FLOW_JSON, areas: [{ name: 'all', paths: [''], commands: [], format: fmt }] });
+    const repo = mkRepo({ '.devflow.json': config, 'web/new.js': 'a\n', 'web/old.js': 'b\n', 'web/deleted.js': 'c\n' });
+    const command = '*** Begin Patch\r\n*** Update File: old.js\r\n*** Move to: new.js\r\n*** Delete File: deleted.js\r\n*** End Patch';
+    const payload = { cwd: repo.root, tool_name: 'apply_patch', tool_input: { command, workdir: 'web' } };
+    assert.equal(hook(repo, 'format-on-edit.mjs', payload).status, 0);
+    assert.equal(readFileSync(join(repo.root, 'web/new.js'), 'utf8'), 'a\nfmt\n');
+    assert.equal(readFileSync(join(repo.root, 'web/old.js'), 'utf8'), 'b\n');
+    assert.equal(readFileSync(join(repo.root, 'web/deleted.js'), 'utf8'), 'c\n');
+  });
+
+  it('format hook passes a hostile file name as one argument, not as shell syntax', () => {
     const fmt = { run: `node -e "require('fs').appendFileSync(process.argv[1], 'fmt\\n')"` };
     const repo = mkRepo({ '.devflow.json': JSON.stringify({ ...DEV_FLOW_JSON, areas: [{ name: 'all', paths: [''], commands: [], format: fmt }] }) });
-    const name = `it's $(touch pwned) "x".js`;
+    // Windows file names cannot hold quotes; %VAR% and !VAR! are what cmd.exe would expand there
+    const name = process.platform === 'win32' ? 'space %TEMP% !PATH! & name.js' : `it's $(touch pwned) "x".js`;
     writeFileSync(join(repo.root, name), 'a\n');
-    assert.equal(hook(repo, 'format-on-edit.mjs', { tool_name: 'Write', tool_input: { file_path: join(repo.root, name) } }).status, 0);
+    assert.equal(hook(repo, 'format-on-edit.mjs', edited(repo, name, 'Add')).status, 0);
     assert.equal(readFileSync(join(repo.root, name), 'utf8'), 'a\nfmt\n');
     assert.equal(existsSync(join(repo.root, 'pwned')), false);
+  });
+});
+
+describe('installer and hook registration', { skip: !HOOKS && 'plugin not found' }, () => {
+  it('prints installer help without writing into the project', () => {
+    const repo = mkRepo({ 'file.txt': 'initial\n' });
+    const result = repo.run(join(HOOKS, '..', 'skills', RUNTIME.initSkillDir, 'install.mjs'), ['--help']);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /^Usage: /);
+    assert.equal(repo.git(['status', '--porcelain']), '');
+    assert.equal(existsSync(join(repo.root, '.devflow.json')), false);
+  });
+
+  it('installs the state folder and project memory file of this runtime', () => {
+    const repo = mkRepo({ 'file.txt': 'initial\n' });
+    const result = repo.run(join(HOOKS, '..', 'skills', RUNTIME.initSkillDir, 'install.mjs'), ['--create-dev']);
+    assert.equal(result.status, 0, result.stderr + result.stdout);
+    for (const f of [RUNTIME.memoryFile, `${RUNTIME.stateDir}/task-queue.md`, `${RUNTIME.stateDir}/handoff/README.md`, 'scripts/devflow/runtime.mjs']) {
+      assert.equal(existsSync(join(repo.root, f)), true, f);
+    }
+    assert.match(readFileSync(join(repo.root, '.gitignore'), 'utf8'), new RegExp(`\\*\\*/\\${RUNTIME.stateDir}/worktrees/`));
+    assert.equal(existsSync(join(repo.root, RUNTIME.stateDir, 'settings.json')), !CODEX);
+  });
+
+  it('launches the registered PreToolUse guard with the plugin root from its environment', { skip: !CODEX && 'Claude Code expands ${CLAUDE_PLUGIN_ROOT} itself' }, () => {
+    const repo = mkRepo({ '.devflow.json': JSON.stringify(DEV_FLOW_JSON) });
+    const { hooks } = JSON.parse(readFileSync(join(HOOKS, 'hooks.json'), 'utf8'));
+    const handler = hooks.PreToolUse[0].hooks[0];
+    const command = process.platform === 'win32' ? handler.commandWindows ?? handler.command : handler.command;
+    const result = spawnSync(command, {
+      cwd: repo.root,
+      env: { ...process.env, PLUGIN_ROOT: dirname(HOOKS) },
+      encoding: 'utf8',
+      shell: true,
+      input: JSON.stringify({ cwd: repo.root, tool_name: 'Bash', tool_input: { command: 'git push origin dev' } }),
+    });
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, /Blocked by devflow guard/);
   });
 });

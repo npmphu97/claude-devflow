@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Bootstrap (or update) devflow in a git repo: vendor scripts/devflow/, draft .devflow.json from the
-// detected stack, add npm scripts, AGENTS.md section, docs, .gitignore and commitlint config.
+// detected stack, add npm scripts, CLAUDE.md / AGENTS.md section, docs, .gitignore and commitlint config.
 // Never overwrites a file that exists (except vendored scripts with --update / --force).
 // Usage: node install.mjs [--target <repo>] [--dry-run] [--update] [--force] [--no-package-json]
 //                         [--create-package-json] [--create-dev] [--github]
@@ -10,15 +10,18 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, copyFileSync, appendFileSync, chmodSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { RUNTIME } from '../../kit/scripts/devflow/runtime.mjs';
 
 const KIT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'kit');
 const args = process.argv.slice(2);
-if (args.includes('--help') || args.includes('-h')) {
+const flag = f => args.includes(`--${f}`);
+if (flag('help') || args.includes('-h')) {
   console.log('Usage: node install.mjs [--target <repo>] [--dry-run] [--update] [--force]\n'
     + '                        [--no-package-json | --create-package-json] [--create-dev] [--github]');
   process.exit(0);
 }
-const flag = f => args.includes(`--${f}`);
+const { stateDir: STATE, memoryFile: MEMORY } = RUNTIME;
+const SECTION_TPL = MEMORY.replace(/\.md$/, '.devflow.md');
 const dryRun = flag('dry-run');
 const github = flag('github');
 const target = args.includes('--target') ? args[args.indexOf('--target') + 1] : process.cwd();
@@ -64,28 +67,29 @@ const ignoredPath = p => spawnSync('git', ['check-ignore', '-q', '--no-index', p
 if (flag('update')) {
   console.log(report.join('\n'));
   // Since 0.5 the queue is one shared, uncommitted file in the main checkout.
-  if (!ignoredPath('.agents/task-queue.md')) {
-    const tracked = spawnSync('git', ['ls-files', '--error-unmatch', '.agents/task-queue.md'], { cwd: root }).status === 0;
-    console.log('\n  ! .agents/task-queue.md is shared by every worktree and should not be committed any more:');
-    console.log(`    add "**/.agents/task-queue.md*" to .gitignore${tracked ? ', then: git rm --cached .agents/task-queue.md (commit both as a chore task)' : ''}`);
+  if (!ignoredPath(`${STATE}/task-queue.md`)) {
+    const tracked = spawnSync('git', ['ls-files', '--error-unmatch', `${STATE}/task-queue.md`], { cwd: root }).status === 0;
+    console.log(`\n  ! ${STATE}/task-queue.md is shared by every worktree and should not be committed any more:`);
+    console.log(`    add "**/${STATE}/task-queue.md*" to .gitignore${tracked ? `, then: git rm --cached ${STATE}/task-queue.md (commit both as a chore task)` : ''}`);
   }
-    // 0.10 moved the generic workflow text out of AGENTS.md into the dev-loop skill.
-  const md = existsSync(join(root, 'AGENTS.md')) ? readFileSync(join(root, 'AGENTS.md'), 'utf8') : '';
+  if (RUNTIME.id === 'claude' && !existsSync(join(root, '.claude', 'settings.json'))) console.log('  ! no .claude/settings.json — rerun without --update to get the devflow permission allowlist.');
+  // 0.10 moved the generic workflow text out of CLAUDE.md / AGENTS.md into the dev-loop skill.
+  const md = existsSync(join(root, MEMORY)) ? readFileSync(join(root, MEMORY), 'utf8') : '';
   const sec = md.match(/<!-- devflow:start[\s\S]*?<!-- devflow:end -->/)?.[0];
-  const tplLines = tpl('AGENTS.devflow.md').trimEnd().split('\n').length;
+  const tplLines = tpl(SECTION_TPL).trimEnd().split('\n').length;
   if (sec && sec.split('\n').length > tplLines + 25) {
-    console.log(`  ! AGENTS.md devflow section is ${sec.split('\n').length} lines, the current template ${tplLines}: replace it with kit/templates/AGENTS.devflow.md, keeping what the project filled in (skill $devflow-init, "Cập nhật").`);
+    console.log(`  ! ${MEMORY} devflow section is ${sec.split('\n').length} lines, the current template ${tplLines}: replace it with kit/templates/${SECTION_TPL}, keeping what the project filled in (skill ${RUNTIME.skillRef('init')}, "Cập nhật").`);
   }
   const conf = readJson(join(root, '.devflow.json')) ?? {};
   if (conf.stopGate === undefined) console.log('  ! .devflow.json has no "stopGate" — set it to true to make the agent pass `check` before ending a turn on a task branch.');
   if (!(conf.areas ?? []).some(a => a.format)) console.log('  ! no areas[].format in .devflow.json — add the project formatter so edited files are formatted by the PostToolUse hook.');
   if (conf.mode === 'github' && !existsSync(join(root, '.github', 'workflows', 'devflow-gate.yml'))) console.log('  ! github mode without .github/workflows/devflow-gate.yml — copy kit/templates/github/devflow-gate.yml (replace __INTEGRATION__) so CI runs the gate.');
-  if (!existsSync(join(root, '.agents', 'skills', 'verify-app', 'SKILL.md'))) console.log('  ! no .agents/skills/verify-app — run $devflow-verify-setup if the project has an app to run.');
+  if (!existsSync(join(root, STATE, 'skills', 'verify-app', 'SKILL.md'))) console.log(`  ! no ${STATE}/skills/verify-app — run ${RUNTIME.skill('verify-setup')} if the project has an app to run.`);
   process.exit(0);
 }
 
 // ---------- 2. detect stack → .devflow.json draft ----------
-const SKIP = new Set(['node_modules', '.git', '.agents', '.husky', 'docs', 'dist', 'build', 'target', 'out', 'scripts', 'openspec', '.idea', '.vscode']);
+const SKIP = new Set(['node_modules', '.git', '.claude', '.agents', '.husky', 'docs', 'dist', 'build', 'target', 'out', 'scripts', 'openspec', '.idea', '.vscode']);
 const dirs = ['.', ...readdirSync(root).filter(d => !SKIP.has(d) && !d.startsWith('.') && statSync(join(root, d)).isDirectory())];
 const has = (d, f) => existsSync(join(root, d, f));
 
@@ -206,41 +210,56 @@ if (!flag('no-package-json') && (existsSync(pkgFile) || flag('create-package-jso
   did('skipped', 'package.json (none — run node scripts/devflow/flow.mjs <cmd>, or rerun with --create-package-json)');
 }
 
-// ---------- 4. docs, AGENTS.md, handoff dir, gitignore, commitlint ----------
-const agentsMd = join(root, 'AGENTS.md');
-const section = tpl(github ? 'AGENTS.devflow.github.md' : 'AGENTS.devflow.md');
-if (existsSync(agentsMd)) {
-  if (readFileSync(agentsMd, 'utf8').includes('<!-- devflow:start')) did('kept', 'AGENTS.md (devflow section already there)');
+// ---------- 4. docs, CLAUDE.md / AGENTS.md, handoff dir, gitignore, commitlint ----------
+const memoryMd = join(root, MEMORY);
+const section = tpl(github ? SECTION_TPL.replace(/\.md$/, '.github.md') : SECTION_TPL);
+if (existsSync(memoryMd)) {
+  if (readFileSync(memoryMd, 'utf8').includes('<!-- devflow:start')) did('kept', `${MEMORY} (devflow section already there)`);
   else {
-    if (!dryRun) appendFileSync(agentsMd, `\n${section}`);
-    did('appended', 'AGENTS.md (devflow section — fill the <...> placeholders)');
+    if (!dryRun) appendFileSync(memoryMd, `\n${section}`);
+    did('appended', `${MEMORY} (devflow section — fill the <...> placeholders)`);
   }
-} else write('AGENTS.md', `# AGENTS.md — <tên dự án>\n\n<Tổng quan, kiến trúc, lệnh build/test và quy ước riêng của dự án.>\n\n${section}`);
+} else write(MEMORY, `# ${MEMORY} — <tên dự án>\n\n<Tổng quan, kiến trúc, lệnh build/test và quy ước riêng của dự án.>\n\n${section}`);
 
 write('docs/AGENT_WORKFLOW.md', tpl('AGENT_WORKFLOW.md'));
 if (github) write('.github/workflows/devflow-gate.yml', tpl('github/devflow-gate.yml').replaceAll('__INTEGRATION__', integration));
-write('.agents/handoff/README.md', tpl('handoff-README.md'));
-write('.agents/task-queue.md', tpl('task-queue.md'));
+write(`${STATE}/handoff/README.md`, tpl('handoff-README.md'));
+write(`${STATE}/task-queue.md`, tpl('task-queue.md'));
 
-// devflow files must be committable: a global excludesFile that ignores AGENTS.md / .agents/ / openspec/
-// would silently keep handoff notes and the AGENTS.md section out of git, so re-include them here.
+// devflow files must be committable: a global excludesFile that ignores the memory file, state dir or openspec/
+// would silently keep handoff notes and the devflow section out of git, so re-include them here.
 const gitignore = join(root, '.gitignore');
 const gi = existsSync(gitignore) ? readFileSync(gitignore, 'utf8') : '';
 const lines = [];
-for (const [probe, line] of [['AGENTS.md', '!AGENTS.md'], ['.agents/handoff/README.md', '!.agents/'], ['openspec/config.yaml', '!openspec/']]) {
+for (const [probe, line] of [[MEMORY, `!${MEMORY}`], [`${STATE}/handoff/README.md`, `!${STATE}/`], ['openspec/config.yaml', '!openspec/']]) {
   if (ignoredPath(probe) && !gi.split(/\r?\n/).includes(line)) lines.push(line);
 }
-if (!/^(\*\*\/)?\/?\.agents\/worktrees\/?$/m.test(gi)) lines.push('**/.agents/worktrees/');
+if (!new RegExp(`^(\\*\\*\\/)?\\/?\\${STATE}\\/worktrees\\/?$`, 'm').test(gi)) lines.push(`**/${STATE}/worktrees/`);
 // The task queue is one shared file in the main checkout, never committed (queue-lib.mjs).
-if (!/task-queue\.md/.test(gi)) lines.push('**/.agents/task-queue.md*');
-// Plan-mode drafts (plansDirectory) are scratch; only the approved per-branch plan in .agents/plans/ is committed.
-if (!/plans-draft/.test(gi)) lines.push('**/.agents/plans-draft/');
-if (lines.some(l => l === '!.agents/') && !/settings\.local\.json/.test(gi)) lines.push('**/.agents/settings.local.json*');
+if (!/task-queue\.md/.test(gi)) lines.push(`**/${STATE}/task-queue.md*`);
+// Plan-mode drafts (plansDirectory) are scratch; only the approved per-branch plan in <state dir>/plans/ is committed.
+if (!/plans-draft/.test(gi)) lines.push(`**/${STATE}/plans-draft/`);
+if (lines.includes(`!${STATE}/`) && !/settings\.local\.json/.test(gi)) lines.push(`**/${STATE}/settings.local.json*`);
 if (!lines.length) did('kept', '.gitignore (already fine)');
 else {
-  const header = lines.some(l => l.startsWith('!')) ? '# devflow: keep AGENTS.md / .agents / openspec tracked even if a global excludesFile ignores them\n' : '';
+  const header = lines.some(l => l.startsWith('!')) ? `# devflow: keep ${MEMORY} / ${STATE} / openspec tracked even if a global excludesFile ignores them\n` : '';
   if (!dryRun) appendFileSync(gitignore, `${gi && !gi.endsWith('\n') ? '\n' : ''}${header}${lines.join('\n')}\n`);
   did('updated', `.gitignore (+ ${lines.join(', ')})`);
+}
+
+if (RUNTIME.id === 'claude') {
+  // Pre-allow the safe, local devflow commands so the loop does not stop on permission prompts.
+  // land / promote stay out: they move dev / main and need the user's explicit request.
+  // github mode: pr (push a task branch + open its PR) and sync are safe — a human still merges; release is not.
+  const ALLOW = ['task', 'untask', 'ship', 'check', 'status', 'queue', 'handoff', 'hard-rules', 'retro', 'doctor', 'devflow-test', 'worktrees:clean',
+    ...(github ? ['pr', 'sync'] : [])]
+    .map(c => `Bash(npm run ${c}:*)`)
+    .concat(['Bash(git status:*)', 'Bash(git diff:*)', 'Bash(git log:*)']);
+  const settingsFile = join(root, '.claude', 'settings.json');
+  if (existsSync(settingsFile)) {
+    const missing = ALLOW.filter(a => !readJson(settingsFile)?.permissions?.allow?.includes(a));
+    did('kept', `.claude/settings.json (exists${missing.length ? ` — consider adding to permissions.allow: ${missing.join(', ')}` : ', allowlist already there'})`);
+  } else write('.claude/settings.json', `${JSON.stringify({ plansDirectory: '.claude/plans-draft', permissions: { allow: ALLOW } }, null, 2)}\n`);
 }
 
 const commitlintFiles = ['commitlint.config.js', 'commitlint.config.cjs', 'commitlint.config.mjs', 'commitlint.config.ts', '.commitlintrc', '.commitlintrc.json', '.commitlintrc.yml', '.commitlintrc.js'];
@@ -271,14 +290,3 @@ console.log(`devflow install into ${root}\n${report.join('\n')}`);
 console.log(`\nDetected gate areas: ${areas.length ? areas.map(a => a.name).join(', ') : '(none — add them to .devflow.json)'}`);
 for (const h of testHints) console.log(`  ! ${h}`);
 console.log(`\nKit: ${resolve(KIT)}`);
-
-
-
-
-
-
-
-
-
-
-

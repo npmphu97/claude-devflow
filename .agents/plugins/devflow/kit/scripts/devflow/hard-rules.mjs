@@ -165,8 +165,3 @@ const errors = findings.filter(x => x.level === 'ERROR');
 console.log(`hard-rules: ${files.size} file(s) changed vs ${base} (${mergeBase.slice(0, 7)}) — ${errors.length} ERROR, ${findings.length - errors.length} WARN`);
 for (const x of findings) console.log(`  ${x.level.padEnd(5)} ${x.file}:${x.n}  ${x.msg}`);
 if (strict && errors.length) process.exit(1);
-
-
-
-
-

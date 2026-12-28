@@ -76,7 +76,7 @@ Việc đụng dữ liệu production, schema, phân quyền, tiền: **luôn �
 | Lấy việc tiếp theo từ queue | `npm run queue -- next`, rồi `npm run queue -- start <id> --branch feat/<scope>-<mô-tả>` (claim + worktree) |
 | Ai đang làm gì | `npm run status` |
 | Xong một task | `npm run land` → `npm run queue -- done <id>` → `npm run untask -- <nhánh>` → (OpenSpec: `npm run archive -- <name>`; script từ chối thì `$openspec-archive-change` trong subagent) |
-| Chạy trọn change OpenSpec đã duyệt | `$devflow-opsx-run <name>` (apply trong subagent, check → verifier → review → commit → land theo chế độ đã chọn → untask + archive; sau khi duyệt artifact có thể `phiên mới` rồi chạy) |
+| Chạy trọn change OpenSpec đã duyệt | `$devflow-opsx-run <name>` (apply trong subagent, check → verifier → review → commit → land theo chế độ đã chọn → untask + archive; sau khi duyệt artifact có thể mở phiên mới rồi chạy) |
 | Tính năng mới cần làm rõ yêu cầu | `$openspec-explore` rồi `$openspec-propose` |
 | Fix nhỏ làm thẳng trên `dev` | `$devflow-hot-fix-dev` |
 | Phiên cloud (nhánh `ccr-*`, `claude/*`) xong việc | Local: `npm run cloud-push` (chỉ backup, không land). GitHub: `npm run pr` |
@@ -94,9 +94,3 @@ xem toàn cảnh. Một session đi lạc thì bỏ worktree đó làm lại t�
 - Tỉ lệ commit `fix` bám một `feat` cùng scope trong 7 ngày (mục tiêu: giảm dần).
 - Tỉ lệ dòng test / dòng code thay đổi (mục tiêu ≥ 20 %).
 - Số lần test đỏ trên `dev`/`main` (mục tiêu: 0 — đã chặn ở gate của `land`).
-
-
-
-
-
-

@@ -118,8 +118,3 @@ ${biggest.map(c => `| ${c.sha} | ${c.lines}${c.lines > BIG_COMMIT_LINES ? ' ⚠'
 ### Chuỗi ≥ 2 fix liên tiếp cùng scope
 ${chains.length ? chains.map(ch => `- **${ch.scope}**: ${ch.commits.map(c => `${c.sha} ${c.subject}`).join(' → ')}`).join('\n') : '- (không có)'}
 `);
-
-
-
-
-

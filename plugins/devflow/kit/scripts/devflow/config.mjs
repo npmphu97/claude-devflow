@@ -4,6 +4,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { RUNTIME } from './runtime.mjs';
 
 export const CONFIG_FILE = '.devflow.json';
 
@@ -20,7 +21,7 @@ export const DEFAULTS = {
   remote: 'origin',
   tagPrefix: 'v',
   // One worktree per task, under the main checkout.
-  worktreeDir: '.claude/worktrees',
+  worktreeDir: `${RUNTIME.stateDir}/worktrees`,
   // Gitignored dirs linked from the main checkout into each task worktree (deps, husky hooks).
   linkDirs: ['node_modules', '.husky/_'],
   // "auto": run commitlint in the gate when node_modules/@commitlint/cli exists; true: required; false: off.
@@ -50,7 +51,7 @@ export const DEFAULTS = {
   // Optional repo-relative .mjs whose default export gets ({ files, add, root, isCode, isTest }) for
   // rules too complex for a regex.
   rulesModule: null,
-  handoff: { dir: '.claude/handoff', openspecDir: 'openspec/changes' },
+  handoff: { dir: `${RUNTIME.stateDir}/handoff`, openspecDir: 'openspec/changes' },
   retro: {
     days: 7,
     fixWindowDays: 7,
@@ -64,7 +65,7 @@ export const DEFAULTS = {
     blockBranchMoves: true,
     blockDestructiveSql: true,
   },
-  // Commands run by the SessionStart hook only in cloud sessions (CLAUDE_CODE_REMOTE=true).
+  // Commands run by the SessionStart hook only in cloud sessions (cloud env var in runtime.mjs).
   remoteSetup: [],
   // Branches a cloud session works on (regex): cloud-push pushes only these.
   cloudBranches: '^(ccr-|claude/)[\\w./-]+$',
