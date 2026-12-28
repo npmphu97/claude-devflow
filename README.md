@@ -107,7 +107,7 @@ quyết định, rồi:
 | `scripts/devflow/*.mjs` | Script vendor vào dự án (gate chạy cả khi không có Claude, khoá version theo dự án) |
 | `.devflow.json` | Cấu hình: nhánh, remote sao lưu, vùng gate (dò từ `package.json`, `pom.xml`, Gradle, Python, Go, Rust, .NET), luật cứng |
 | `package.json` | `npm run task / ship / check / land / promote / sync / backup / cloud-push / untask / archive / worktrees:clean / hard-rules / retro / handoff / queue / status / doctor / devflow-test` |
-| `CLAUDE.md` | Section ngắn (~50 dòng) giữa `<!-- devflow:start/end -->`: lệnh build / test, vùng buộc `manual`, luật cần phán đoán, quy ước, bài học. Quy trình chi tiết (tiêu chí OpenSpec, bảng ví dụ, ma trận test) nằm trong skill `dev-loop`, chỉ nạp khi dùng. Bản cũ dài hơn → `--update` nhắc thay |
+| `CLAUDE.md` | Section ngắn (dưới 60 dòng) giữa `<!-- devflow:start/end -->`: lệnh build / test, vùng buộc `manual`, luật cần phán đoán, quy ước, bài học. Quy trình chi tiết (tiêu chí OpenSpec, bảng ví dụ, ma trận test) nằm trong skill `dev-loop`, chỉ nạp khi dùng. Bản cũ dài hơn → `--update` nhắc thay |
 | `docs/AGENT_WORKFLOW.md` | Các pha, circuit breaker, thang tin cậy |
 | `.claude/task-queue.md` | Hàng đợi việc chung (skill `/devflow:queue`): In progress / Ready / Waiting / Done. Ở main checkout, gitignore, mọi worktree dùng chung một bản |
 | `.claude/settings.json` | `plansDirectory` = `.claude/plans-draft` (bản nháp plan nằm trong repo, gitignored, không ở `~/.claude/plans/`; `.claude/plans/` chỉ chứa plan đã duyệt theo nhánh) + `permissions.allow` cho các lệnh local an toàn (`npm run check / ship / task / queue / status ...`; không gồm `land` / `promote`). Có file rồi → chỉ in gợi ý |

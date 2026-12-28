@@ -34,6 +34,12 @@ thấy được của dự án (đổi chúng là cỡ L): <ví dụ: cách tín
 - Nói giả định trước khi code; yêu cầu có nhiều cách hiểu thì hỏi, không tự chọn âm thầm.
 - Ít code nhất đủ giải quyết; không thêm abstraction, cấu hình, xử lý lỗi ngoài yêu cầu.
 - Chỉ sửa chỗ cần sửa: mỗi dòng đổi truy được về yêu cầu; thấy code chết không liên quan thì báo, không xoá.
+- Theo cách viết sẵn có của file / module; tìm hàm đã có trước khi viết hàm mới.
+- Sửa bug: tái hiện bằng test đỏ trước, sửa nguyên nhân gốc, không vá triệu chứng.
+- Không làm gate im: không skip / xoá test, không tắt rule, không nuốt lỗi.
+- Nói "xong" kèm bằng chứng đã chạy; phần chưa kiểm được thì nói rõ.
+- Ticket (nếu bật): đọc hết mô tả và comment trước khi làm; chỉ làm đúng tiêu chí, việc phát sinh ghi ticket mới.
+- Xong thì comment vào ticket (đã làm gì, cách thử, phần chưa kiểm) rồi chờ nghiệm thu; không tự đóng.
 
 ## Luật cứng
 
