@@ -211,7 +211,7 @@ main checkout. Đừng đứng terminal/IDE bên trong thư mục đang xoá (Wi
   "rulesModule": "scripts/devflow-rules.mjs",    // luật cần logic: export default ({ files, add, root, isCode, isTest, readFile }) => {}
   "handoff": { "dir": ".claude/handoff", "openspecDir": "openspec/changes" },
   "retro": { "days": 7, "fixWindowDays": 7, "bigCommitLines": 400 },
-  "guard": { "blockSkipTests": true, "blockManualPush": true, "blockGhPr": true, "blockBranchMoves": true, "blockDestructiveSql": true },
+  "guard": { "blockSkipTests": true, "blockManualPush": true, "blockGhPr": true, "blockBranchMoves": true, "blockDestructiveSql": true, "blockLinkedInstall": true },
   "remoteSetup": ["npm install"]                 // chỉ chạy trong cloud session
 }
 ```

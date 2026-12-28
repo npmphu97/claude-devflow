@@ -4,11 +4,12 @@
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, readFileSync, readdirSync, mkdirSync, rmSync, existsSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readFileSync, readdirSync, mkdirSync, rmSync, existsSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkCommand } from './guard-rules.mjs';
+import { linkedInstallProblem } from './npm-guard.mjs';
 import { RUNTIME } from './runtime.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -912,4 +913,51 @@ describe('OpenSpec naming', { skip: !HOOKS && 'plugin not found' }, () => {
       .filter(f => !f.endsWith('.test.mjs') && !f.endsWith('reference.md') && /\/opsx:/.test(readFileSync(f, 'utf8')));
     assert.deepEqual(stale, []);
   });
+});
+
+describe('npm guard: linked node_modules', () => {
+  const base = mkdtempSync(join(tmpdir(), 'devflow-npm-'));
+  const main = join(base, 'main'), wt = join(base, 'wt'), own = join(base, 'own');
+  for (const d of [main, wt, own]) {
+    mkdirSync(join(d, 'src'), { recursive: true });
+    writeFileSync(join(d, 'package.json'), '{}');
+  }
+  mkdirSync(join(main, 'node_modules'));
+  mkdirSync(join(own, 'node_modules'));
+  symlinkSync(join(main, 'node_modules'), join(wt, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
+  const fwd = p => p.replace(/\\/g, '/');
+
+  it('blocks installs that write through the link and says what to do instead', () => {
+    for (const cmd of ['npm ci', 'npm install', 'npm i left-pad', 'npm uninstall x', 'CI=1 npm ci', 'npm run x && npm ci']) {
+      assert.match(linkedInstallProblem(cmd, wt) ?? '', /main checkout/, cmd);
+    }
+    assert.ok(linkedInstallProblem('npm ci', join(wt, 'src')), 'from a subdirectory');
+    assert.ok(linkedInstallProblem(`cd "${fwd(wt)}" && npm ci`, own), 'after cd');
+    assert.ok(linkedInstallProblem(`npm ci --prefix ${fwd(wt)}`, own), '--prefix');
+    assert.ok(linkedInstallProblem('cd $WT && npm ci', own), 'unknown directory');
+  });
+
+  it('leaves real node_modules and harmless commands alone', () => {
+    for (const cmd of ['npm ci', 'npm install left-pad']) {
+      assert.equal(linkedInstallProblem(cmd, own), null, cmd);
+      assert.equal(linkedInstallProblem(cmd, main), null, cmd);
+    }
+    for (const cmd of ['npm test', 'npm run land', 'npm install -g openspec', 'git commit -m "npm ci"']) {
+      assert.equal(linkedInstallProblem(cmd, wt), null, cmd);
+    }
+    assert.equal(linkedInstallProblem(`cd ${fwd(own)} && npm ci`, wt), null);
+  });
+
+  it('the guard hook blocks it in a devflow repo, unless turned off', { skip: !HOOKS && 'plugin not found' }, () => {
+    spawnSync('git', ['init', '-q'], { cwd: wt });
+    const run = () => spawnSync(process.execPath, [join(HOOKS, 'guard-bash.mjs')], {
+      input: JSON.stringify({ cwd: wt, tool_input: { command: 'npm ci' } }), encoding: 'utf8',
+    });
+    writeFileSync(join(wt, '.devflow.json'), '{}');
+    assert.equal(run().status, 2);
+    writeFileSync(join(wt, '.devflow.json'), '{"guard":{"blockLinkedInstall":false}}');
+    assert.equal(run().status, 0);
+  });
+
+  after(() => rmSync(base, { recursive: true, force: true }));
 });

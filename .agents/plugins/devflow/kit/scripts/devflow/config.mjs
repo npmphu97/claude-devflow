@@ -64,6 +64,7 @@ export const DEFAULTS = {
     blockGhPr: true,
     blockBranchMoves: true,
     blockDestructiveSql: true,
+    blockLinkedInstall: true, // npm ci / install where node_modules is a link (task worktrees)
   },
   // Commands run by the SessionStart hook only in cloud sessions (cloud env var in runtime.mjs).
   remoteSetup: [],
