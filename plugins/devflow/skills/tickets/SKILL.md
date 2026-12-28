@@ -13,7 +13,7 @@ skill `devflow:queue` như thường, bỏ qua skill này.
   "board": "notion",
   "tasks": "collection://<id>",     // data source chứa ticket
   "project": "<URL hoặc id trang project của repo này>",
-  "statuses": { "todo": "To do", "active": "In progress", "waiting": "Waiting for approval", "done": "Done" }  // mặc định
+  "statuses": { "todo": "To do", "active": "In progress", "waiting": "Waiting for approval", "approved": "Approved", "done": "Done" }  // mặc định
 }
 ```
 
@@ -28,9 +28,11 @@ skill `devflow:queue` như thường, bỏ qua skill này.
 | `todo` | Người | Được phép nhận. Chỉ ticket của project này, giao cho agent này, không còn bị ticket khác chặn |
 | `active` | Agent | Chuyển ngay khi nhận (đọc lại trang để chắc chưa ai nhận), comment tên nhánh, rồi theo `devflow:dev-loop` |
 | `waiting` | Agent | Tới lượt người: cần trả lời, duyệt plan, hoặc nghiệm thu. Comment rõ đang chờ gì |
-| `done` | Agent, sau khi người đồng ý | Sau khi code đã land (PR đã merge): ghi tóm tắt rồi mới chuyển |
+| `approved` | Người | Đã nghiệm thu đạt: agent được land. Xử lý trước khi nhận ticket `todo` mới |
+| `done` | Agent | Ticket đã `approved` và code đã land (PR đã merge): ghi tóm tắt rồi mới chuyển |
 
-Người trả lời hoặc yêu cầu sửa → chuyển lại `active` và làm tiếp. Không tự tạo ticket `todo` cho mình: việc phát
+Người trả lời bằng comment → chuyển lại `active` và làm tiếp. Người trả ticket về `todo` kèm comment là yêu cầu sửa: đọc
+comment, làm tiếp trên nhánh cũ. Agent không tự chuyển ticket sang `approved`. Không tự tạo ticket `todo` cho mình: việc phát
 sinh thì tạo ở backlog và nhắc người dùng.
 
 ## Comment
@@ -43,8 +45,10 @@ sinh thì tạo ở backlog và nhắc người dùng.
 
 ## Nghiệm thu và land
 
-Mặc định chờ người dùng nghiệm thu rồi mới land. Chỉ land trước khi nghiệm thu khi plan đã duyệt chọn `auto-land`
-(cỡ S / M, không đụng UI hay vùng buộc `manual`); khi đó comment vẫn ghi đủ và ticket vẫn ở `waiting`.
+Mặc định chờ người dùng nghiệm thu (chuyển `approved`) rồi mới land. Đồng ý chỉ tính cho ticket đó; các nhánh xếp
+chồng thì land theo thứ tự, dừng ở ticket đầu tiên chưa `approved`. Chỉ land trước khi nghiệm thu khi plan đã duyệt chọn `auto-land`
+(cỡ S / M, không đụng UI hay vùng buộc `manual`); khi đó comment vẫn ghi đủ và ticket vẫn ở `waiting`;
+người chuyển `approved` thì chỉ còn ghi tóm tắt và chuyển `done`.
 
 ## Tạo ticket
 
