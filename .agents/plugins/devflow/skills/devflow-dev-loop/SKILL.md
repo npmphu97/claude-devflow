@@ -100,6 +100,8 @@ không tự sửa được, chạm circuit breaker, hoặc cần quyết định
 - Giao subagent **`$devflow-verifier`** kiểm diff so với `.agents/plans/<nhánh>.md` hoặc
   `openspec/changes/<name>/`; prompt chỉ đưa đường dẫn. Cỡ S: chỉ khi đụng logic, prompt đưa yêu cầu 1 dòng
   thay cho file plan. FAIL → sửa, chạy lại pha 4, gọi lại verifier.
+  Model: mặc định theo model của phiên. `.devflow.json` có `models.verifier` là tên model Codex và runtime cho
+  chọn model khi tạo subagent thì dùng nó; không chọn được thì nói rõ trong báo cáo.
 - Cỡ M / L: rà diff để tìm cách đơn giản hóa mà vẫn giữ hành vi, rồi review lỗi và hồi quy.
   Rà thêm bảo mật nếu đụng xác thực, phân quyền, endpoint mới, upload hoặc dữ liệu thật.
 - Chỉ sửa finding ảnh hưởng đúng / sai hoặc yêu cầu; finding kiểu "nên thêm cho chắc" thì bỏ qua.

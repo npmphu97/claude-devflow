@@ -35,7 +35,7 @@ Giữa chừng phát hiện chạm điều kiện trên → dừng, báo ngườ
    (ma trận test trong `${CLAUDE_PLUGIN_ROOT}/skills/dev-loop/reference.md`), không xoá / skip test.
 4. **Verify trước khi commit:** `npm run check` (cùng gate của land). Đỏ → sửa root cause theo skill
    `devflow:steward`, không lách.
-5. **Verifier:** gọi subagent `devflow:verifier` khi fix chạm >1 file hoặc logic; được bỏ (phải nói rõ
+5. **Verifier:** gọi subagent `devflow:verifier` (model: `models.verifier` trong `.devflow.json` nếu có) khi fix chạm >1 file hoặc logic; được bỏ (phải nói rõ
    đã bỏ) khi fix chỉ 1 file UI, hoặc mọi file đổi đều nằm trong `.claude/`, `docs/` hay là file `.md` —
    lúc đó chỉ cần `npm run check` xanh. Người viết ≠ người kiểm vẫn là mặc định.
 6. **Đưa vào `dev`:** `land` chỉ chạy sau khi đã gửi bằng chứng (kết quả `check`, diff tóm tắt) và người

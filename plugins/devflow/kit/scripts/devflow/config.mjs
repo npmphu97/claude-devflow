@@ -68,6 +68,9 @@ export const DEFAULTS = {
   },
   // Ticket board replacing task-queue.md: { board: "notion", tasks: "collection://…", project, statuses? }.
   tickets: null,
+  // Model per role. { verifier: "sonnet"|"opus"|"haiku"|"fable" }: the skills pass it when they start the
+  // verifier; unset = the runtime's default for that agent.
+  models: {},
   // Commands run by the SessionStart hook only in cloud sessions (cloud env var in runtime.mjs).
   remoteSetup: [],
   // Branches a cloud session works on (regex): cloud-push pushes only these.
