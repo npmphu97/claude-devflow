@@ -56,8 +56,9 @@ Commit `chore(devflow): update scripts` qua `npm run ship`.
    `npm i -D @commitlint/cli @commitlint/config-conventional husky`, `npm pkg set scripts.prepare=husky`,
    `npx husky` (không dùng `husky init`: nó tạo `pre-commit` chạy `npm test`). Hook `.husky/commit-msg`
    install.mjs đã viết.
-6. **OpenSpec** (nếu chọn): `npx @fission-ai/openspec init --tools claude` (hoặc cài devDependency
-   `@fission-ai/openspec`), rồi thay `openspec/config.yaml` bằng
+6. **OpenSpec** (nếu chọn): `npx @fission-ai/openspec@latest init --scope project --tools claude` (hoặc cài
+   devDependency `@fission-ai/openspec` rồi `npx openspec init ...`; dự án đang ghim 1.x thì bỏ `--scope`, bản đó
+   không có cờ này). Sau đó thay `openspec/config.yaml` bằng
    `${CLAUDE_PLUGIN_ROOT}/kit/templates/openspec-config.yaml` và điền các ô `<...>`. Không dùng → xoá mục
    "OpenSpec" trong section CLAUDE.md vừa thêm.
 7. **CLAUDE.md:** điền các ô `<...>` của section devflow (lệnh build / test + baseline, vùng buộc `manual`, luật

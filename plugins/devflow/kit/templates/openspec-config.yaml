@@ -1,4 +1,6 @@
 schema: spec-driven
+# OpenSpec 2.x: keep the skills in this repo (worktrees and teammates get the same ones)
+skillsScope: project
 
 # When to use OpenSpec at all (vs. a direct /devflow:dev-loop change) is decided by the
 # "OpenSpec: khi nào dùng" section of CLAUDE.md, not here.

@@ -9,7 +9,7 @@ export const RUNTIME = {
   initSkillDir: 'init',
   skill: name => `/devflow:${name}`,
   skillRef: name => `devflow:${name}`,
-  archiveSpecSkill: '/opsx:archive',
+  archiveSpecSkill: '/openspec-archive-change',
   enterWorktree: path => `Agent: EnterWorktree(path="${path}")`,
   leaveWorktree: 'leave this worktree (ExitWorktree keep)',
 };

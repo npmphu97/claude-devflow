@@ -33,10 +33,10 @@ sau khi land (nếu không, fast-forward `dev` sẽ đè lỗi lên file untrack
 
 ## 2. Apply — subagent
 `Agent` (general-purpose, context sạch). Prompt chỉ gồm: đường dẫn worktree (tuyệt đối; "chỉ sửa file trong
-đó, chạy lệnh bằng `cd` vào đó"), tên change, "chạy `/opsx:apply <name>` rồi `npm run check` (Bash `timeout: 600000`); dừng và báo khi gặp điều kiện Pause của apply;
+đó, chạy lệnh bằng `cd` vào đó"), tên change, "chạy `/openspec-apply-change <name>` rồi `npm run check` (Bash `timeout: 600000`); dừng và báo khi gặp điều kiện Pause của apply;
 trả về: số task xong/tổng, kết quả `check`, câu hỏi cần người quyết". Không chép lại nội dung artifact.
 - Subagent báo Pause/câu hỏi → chuyển nguyên văn cho người dùng, rồi `SendMessage` trả lời để nó làm tiếp.
-- Nó lộ ra lỗi thiết kế → dừng, đề xuất `/opsx:update`, không tự đổi artifact.
+- Nó lộ ra lỗi thiết kế → dừng, đề xuất `/openspec-update-change`, không tự đổi artifact.
 
 ## 3. Verify và review (liền mạch, phiên chính)
 1. `npm --prefix "<wt>" run check` (Bash `timeout: 600000`; như mọi lần gọi `check` / `land` trong skill này).
@@ -76,7 +76,7 @@ Từ repo chính (phiên chính vẫn đang ở đó), liền sau land, không c
 
 Script **tự từ chối** (không đổi gì, dọn sạch worktree của nó) khi `tasks.md` chưa tick đủ hoặc CLI OpenSpec
 báo lỗi (spec thiếu scenario, xung đột...). Khi đó mới dùng đường subagent: tạo worktree
-`chore/archive-<name>` (`npm run task`), giao `Agent` (context sạch) chạy `/opsx:archive <name>` trong đó,
+`chore/archive-<name>` (`npm run task`), giao `Agent` (context sạch) chạy `/openspec-archive-change <name>` trong đó,
 rồi `check`, `land` (docs-only, miễn verifier), `untask`. Hai chỗ cần quyết định của archive skill, mặc định
 khi chạy trong skill này:
 - Còn artifact/task chưa xong → **không** tự đồng ý; báo người dùng.

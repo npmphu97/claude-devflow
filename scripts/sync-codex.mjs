@@ -19,9 +19,7 @@ const walk = dir => (existsSync(dir) ? readdirSync(dir, { withFileTypes: true })
 
 /** Runtime names in markdown / yaml templates. `<!-- devflow:start|end` are file markers, not skills. */
 const toCodex = text => text
-  .replace(/\/opsx:apply/g, () => '$openspec-apply-change')
-  .replace(/\/opsx:archive/g, () => '$openspec-archive-change')
-  .replace(/\/opsx:(explore|propose)/g, (_, name) => `$openspec-${name}`)
+  .replace(/\/(openspec-(?:apply-change|archive-change|update-change|propose|explore))\b/g, (_, skill) => `$${skill}`)
   .replace(/\/?\bdevflow:(?!start|end)(?=[a-z])/g, () => '$devflow-')
   .replace(/`\/clear`/g, 'mở phiên mới')
   .replace(/\.claude\//g, '.agents/')

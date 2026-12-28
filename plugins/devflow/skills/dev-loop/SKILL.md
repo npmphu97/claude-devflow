@@ -29,13 +29,13 @@ Quy trình chuẩn cho một task. Chọn cỡ trước, rồi làm tuần tự 
 
 Vùng xám → hỏi người dùng, kèm đề xuất. Đang làm mà chạm điều kiện của cỡ lớn hơn → dừng, báo, chuyển cỡ.
 
-**Cỡ L với OpenSpec:** `/opsx:explore` nếu cần làm rõ. Trước `/opsx:propose` tạo worktree:
+**Cỡ L với OpenSpec:** `/openspec-explore` nếu cần làm rõ. Trước `/openspec-propose` tạo worktree:
 `npm run task -- feat/<scope>-<name>`, **không** `EnterWorktree`: chạy `openspec` bằng `cd "<wt>" && openspec ...`,
 ghi artifact bằng đường dẫn tuyệt đối trong `<wt>`, commit bằng `npm --prefix "<wt>" run ship`. Rồi
-`/opsx:propose <tên-change>`. Artifact là plan của pha 2 — dừng chờ người duyệt. Sau khi duyệt chạy skill
+`/openspec-propose <tên-change>`. Artifact là plan của pha 2 — dừng chờ người duyệt. Sau khi duyệt chạy skill
 **`devflow:opsx-run <name>`** (apply trong subagent → check → verifier → review → commit → land theo chế độ →
 archive → một báo cáo). Không có công cụ `Agent` (phiên cloud, đang là subagent) → dừng sau khi duyệt, nhắc
-người dùng mở phiên mới và gõ `/opsx:apply <name>`, rồi `/opsx:archive <name>` sau khi land.
+người dùng mở phiên mới và gõ `/openspec-apply-change <name>`, rồi `/openspec-archive-change <name>` sau khi land.
 
 ## 1. Analyze (M, L)
 - Giao subagent Explore tìm: module / file / component liên quan, test đang có, nơi khác dùng chung
@@ -122,7 +122,7 @@ không tự sửa được, chạm circuit breaker, hoặc cần quyết định
   mục 7); gate đỏ → skill `devflow:steward`. `npm run promote` chỉ khi người dùng yêu cầu riêng.
 - Sau khi land, đúng thứ tự: `npm run queue -- done <id>` (task trong queue) → `ExitWorktree(action="keep")`
   → từ repo chính `npm run untask -- <nhánh>` (**bắt buộc**: `land` chạy trong worktree nên không gỡ được chính
-  nó) → task OpenSpec: `npm run archive -- <name>` (script từ chối thì `/opsx:archive` trong subagent context
+  nó) → task OpenSpec: `npm run archive -- <name>` (script từ chối thì `/openspec-archive-change` trong subagent context
   sạch). Task đi bằng `devflow:opsx-run` thì skill đó tự làm bước này. Báo cáo nêu rõ archive xong hay chưa.
 
 Dừng giữa chừng (hết phiên, chờ người dùng, context sắp đầy) → `/devflow:handoff` trước khi dừng;

@@ -4,13 +4,16 @@
 
 ## Cỡ L: khi nào dùng OpenSpec
 
-OpenSpec (`/opsx:propose` → `/opsx:apply` → `/opsx:archive`) dành cho thay đổi cần thống nhất yêu cầu trước khi
+OpenSpec (`/openspec-propose` → `/openspec-apply-change` → `/openspec-archive-change`) dành cho thay đổi cần thống nhất yêu cầu trước khi
 code. **Propose luôn chạy trong worktree** (`npm run task`, không `EnterWorktree`; lệnh chạy qua `cd "<wt>"`),
 commit artifact trên nhánh đó; không tạo `openspec/changes/<name>/` ở checkout `dev` (thành untracked kéo dài, và
-làm `land` lỗi đè file). `/opsx:apply` sau khi duyệt **bắt buộc chạy trong subagent context sạch** (công cụ
+làm `land` lỗi đè file). `/openspec-apply-change` sau khi duyệt **bắt buộc chạy trong subagent context sạch** (công cụ
 `Agent`): context của phiên propose thường đã vài trăm nghìn token, mỗi lượt gọi đọc lại toàn bộ. Archive sau land:
-`npm run archive -- <name>`; script từ chối thì `/opsx:archive` cũng trong subagent. Subagent hỏi / dừng thì phiên
+`npm run archive -- <name>`; script từ chối thì `/openspec-archive-change` cũng trong subagent. Subagent hỏi / dừng thì phiên
 chính chuyển câu hỏi cho người dùng rồi `SendMessage` tiếp. Chạy trọn change đã duyệt: `/devflow:opsx-run <name>`.
+
+Tên skill trên đúng cho cả OpenSpec 1.x và 2.x. 2.x không còn lệnh `/opsx:*`; 1.x cài kiểu chỉ-lệnh thì dùng `/opsx:*`
+tương ứng. `openspec-update-change` không nằm trong bộ mặc định: thêm bằng `openspec config profile`.
 
 **DÙNG OpenSpec** khi có ÍT NHẤT MỘT điều sau:
 1. Tính năng / màn hình / nhóm endpoint / module mới.

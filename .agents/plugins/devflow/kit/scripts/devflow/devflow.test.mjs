@@ -4,7 +4,7 @@
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, readFileSync, mkdirSync, rmSync, existsSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readFileSync, readdirSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -900,5 +900,16 @@ describe('installer and hook registration', { skip: !HOOKS && 'plugin not found'
     });
     assert.equal(result.status, 2, result.stderr);
     assert.match(result.stderr, /Blocked by devflow guard/);
+  });
+});
+
+describe('OpenSpec naming', { skip: !HOOKS && 'plugin not found' }, () => {
+  // OpenSpec 2.x dropped the /opsx:* commands; the openspec-* skill names exist in 1.x and 2.x.
+  it('skills, hooks, scripts and templates name the skills, not the removed commands', () => {
+    const walk = dir => readdirSync(dir, { withFileTypes: true })
+      .flatMap(e => e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]);
+    const stale = ['skills', 'hooks', 'kit'].flatMap(d => walk(join(HOOKS, '..', d)))
+      .filter(f => !f.endsWith('.test.mjs') && !f.endsWith('reference.md') && /\/opsx:/.test(readFileSync(f, 'utf8')));
+    assert.deepEqual(stale, []);
   });
 });

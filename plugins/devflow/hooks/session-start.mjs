@@ -50,7 +50,7 @@ if (git(['rev-parse', '--verify', '-q', cfg.integrationBranch])) {
     if (done > 0) pending.push(`${n} (${done}/${(tasks.match(/^\s*- \[[ x]\]/gim) ?? []).length} task)`);
   }
   if (pending.length) {
-    console.log(`=== OpenSpec: landed in ${cfg.integrationBranch} but not archived — tell the user; archive with 'npm run archive -- <name>' from the main checkout (if the script refuses, /opsx:archive in a subagent): ${pending.join(', ')} ===`);
+    console.log(`=== OpenSpec: landed in ${cfg.integrationBranch} but not archived — tell the user; archive with 'npm run archive -- <name>' from the main checkout (if the script refuses, /openspec-archive-change in a subagent): ${pending.join(', ')} ===`);
   }
 }
 

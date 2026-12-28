@@ -43,7 +43,7 @@ Queue nói *làm gì*, Git (nhánh + worktree) nói *ai đang làm* — xem cả
   người quyết — agent đề xuất, người chốt ở pha duyệt plan.
 - **Thứ tự trong Ready = thứ tự ưu tiên, do người xếp tay.** Agent không bao giờ reorder Ready.
 - **Task lớn:** một dòng trỏ tới change (`--change openspec/changes/<tên>`), không copy checklist
-  vào queue. Land xong → `queue.mjs done <id>` rồi `/opsx:archive`. Không archive trước khi code đã vào `dev`.
+  vào queue. Land xong → `queue.mjs done <id>` rồi `/openspec-archive-change`. Không archive trước khi code đã vào `dev`.
 - **Không phải việc nào cũng cần queue.** Task người giao trực tiếp trong chat, làm xong trong một
   session → làm thẳng, khỏi queue. Queue dành cho: backlog chung, task nhiều session, task bị chờ.
 - Queue quá ~20 item đang hoạt động thì đó là backlog cần triage, không còn là queue nữa.
@@ -54,4 +54,4 @@ Queue nói *làm gì*, Git (nhánh + worktree) nói *ai đang làm* — xem cả
 - Bắt đầu implement: `next` → `start <id> --branch <type>/<scope>-<mô-tả>` (claim + worktree), rồi
   `EnterWorktree(path=...)` theo đường dẫn in ra.
 - Bị chờ giữa chừng: `/devflow:handoff` (ghi chú session) + `block <id> --reason "..."`; hết chờ: `unblock <id>`.
-- Land xong: `done <id>` → (`/opsx:archive`) → `untask`.
+- Land xong: `done <id>` → (`/openspec-archive-change`) → `untask`.
