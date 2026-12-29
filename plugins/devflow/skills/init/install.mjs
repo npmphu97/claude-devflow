@@ -188,6 +188,7 @@ const SCRIPTS = {
   'worktrees:clean': 'node scripts/devflow/worktrees-clean.mjs',
   doctor: 'node scripts/devflow/flow.mjs doctor',
   'ui-evidence': 'node scripts/devflow/flow.mjs ui-evidence',
+  'ui-shots': 'node scripts/devflow/ui-shots.mjs',
   status: 'node scripts/devflow/flow.mjs status',
   'devflow-test': 'node --test scripts/devflow/devflow.test.mjs',
 };

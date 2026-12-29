@@ -44,7 +44,7 @@ trả về: số task xong/tổng, kết quả `check`, câu hỏi cần ngườ
    lỗi (circuit breaker của `dev-loop` pha 4), quá thì dừng và báo.
 2. Test không nằm trong gate mà thay đổi chạm tới (integration cần DB, E2E...) → chạy thêm theo CLAUDE.md.
    Thay đổi người dùng thấy được → skill `verify-app` của dự án trên `<wt>` (chưa có → như `dev-loop` pha 4).
-3. Subagent `devflow:verifier` (model: `models.verifier` trong `.devflow.json` nếu có) kiểm diff so với `openspec/changes/<name>/` (prompt chỉ đưa đường dẫn). FAIL →
+3. Subagent `devflow:verifier` (model: theo "Model của verifier" ở `dev-loop` pha 5) kiểm diff so với `openspec/changes/<name>/` (prompt chỉ đưa đường dẫn). FAIL →
    sửa, quay lại bước 1. Được miễn khi mọi file đổi nằm trong `.claude/`, `docs/` hoặc là `.md`.
 4. `/code-review high`; thêm `/security-review` nếu đụng auth / phân quyền / endpoint mới / xử lý dữ liệu thật.
    Chỉ sửa finding ảnh hưởng đúng/sai hoặc yêu cầu. Theo "Luật review" của `dev-loop` pha 5:

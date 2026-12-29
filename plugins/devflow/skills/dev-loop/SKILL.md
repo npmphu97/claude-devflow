@@ -91,7 +91,8 @@ Chạy và đọc kết quả thật, không đoán:
   về bằng chứng theo từng tính năng). Dự án chưa có skill đó → chạy luồng vừa sửa bằng tay, dán bằng chứng, và đề
   xuất `/devflow:verify-setup` trong báo cáo. Gate xanh chưa chứng minh tính năng chạy.
 - Repo khai `ui` trong `.devflow.json` và diff chạm vùng UI → `land` / `pr` từ chối tới khi có ảnh chụp từng khổ
-  màn hình của đúng nội dung đó: `node scripts/devflow/flow.mjs ui-evidence --shot desktop=<png> --shot mobile=<png>`.
+  màn hình của đúng nội dung đó: `node scripts/devflow/ui-shots.mjs --record /route...` (dùng Playwright của dự án,
+  in vài dòng kết quả; chỉ mở ảnh khi cần nhìn), hoặc tự chụp rồi `flow.mjs ui-evidence --shot <khổ>=<png>`.
   Ảnh phải chụp từ app đang chạy code hiện tại; không dùng ảnh cũ hay ảnh dựng.
 
 **Circuit breaker:** sửa cùng một lỗi 2 lần mà vẫn đỏ → dừng, quay lại pha 2, báo người dùng root
@@ -103,8 +104,9 @@ không tự sửa được, chạm circuit breaker, hoặc cần quyết định
 - Giao subagent **`devflow:verifier`** kiểm diff so với `.claude/plans/<nhánh>.md` hoặc
   `openspec/changes/<name>/`; prompt chỉ đưa đường dẫn. Cỡ S: chỉ khi đụng logic, prompt đưa yêu cầu 1 dòng
   thay cho file plan. FAIL → sửa, chạy lại pha 4, gọi lại verifier.
-  Model: mặc định `opus` (khâu kiểm độc lập cuối trước land, khác với model viết càng tốt). `.devflow.json` có
-  `models.verifier` thì truyền giá trị đó làm `model` của subagent (áp dụng cho mọi chỗ gọi verifier).
+  **Model của verifier** (áp dụng cho mọi chỗ gọi verifier): `.devflow.json` có `models.verifier` → truyền giá trị
+  đó làm `model` của subagent. Không có, mà phiên đang chạy model mạnh hơn opus (`fable`) → truyền `model: fable`.
+  Còn lại không truyền: agent mặc định `opus` (khâu kiểm độc lập cuối trước land, không thấp hơn mức này).
 - Cỡ M / L: `/simplify` trên diff, rồi `/code-review high`; `/security-review` nếu đụng auth, phân quyền,
   endpoint mới, upload, xử lý dữ liệu thật.
 - Chỉ sửa finding ảnh hưởng đúng / sai hoặc yêu cầu; finding kiểu "nên thêm cho chắc" thì bỏ qua.

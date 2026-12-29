@@ -1138,3 +1138,47 @@ describe('UI evidence', () => {
     }
   });
 });
+describe('ui shots', () => {
+  const SHOTS = join(HERE, 'ui-shots.mjs');
+  // Stand-in for the project's Playwright: writes a file per screenshot; a route containing "missing" is a 404.
+  const FAKE = `exports.chromium = { launch: async () => ({ close: async () => {}, newContext: async () => ({
+    close: async () => {}, newPage: async () => { let url; return { on: () => {}, close: async () => {},
+      goto: async u => { url = u; return { status: () => (url.includes('missing') ? 404 : 200) }; },
+      waitForLoadState: async () => {}, evaluate: async () => 0,
+      screenshot: async ({ path }) => require('node:fs').writeFileSync(path, 'x') }; } }) }) };`;
+  const setup = () => {
+    const repo = mkRepo({
+      '.devflow.json': JSON.stringify({ ...DEV_FLOW_JSON, ui: { paths: ['^web/'], baseUrl: 'http://localhost:1' } }),
+      '.gitignore': 'node_modules/\n', 'web/page.js': 'one\n',
+    });
+    mkdirSync(join(repo.root, 'node_modules', 'playwright'), { recursive: true });
+    writeFileSync(join(repo.root, 'node_modules', 'playwright', 'index.js'), FAKE);
+    repo.git(['switch', '-qc', 'feat/shots', 'dev']);
+    writeFileSync(join(repo.root, 'web', 'page.js'), 'two\n');
+    repo.git(['commit', '-qam', 'feat(t): change']);
+    return repo;
+  };
+
+  it('shoots every viewport and records them, so land passes', () => {
+    const repo = setup();
+    let r = repo.run(SHOTS, ['--record', '/']);
+    assert.equal(r.status, 0, r.stderr + r.stdout);
+    assert.match(r.stdout, /desktop \/: HTTP 200/);
+    assert.match(r.stdout, /mobile \/: HTTP 200/);
+    r = repo.run(FLOW, ['land']);
+    assert.equal(r.status, 0, r.stderr + r.stdout);
+  });
+
+  it('undoes the Git Bash path rewrite of a route', () => {
+    const r = setup().run(SHOTS, ['C:/Program Files/Git/admin'], { env: { ...process.env, EXEPATH: 'C:\\Program Files\\Git\\bin' } });
+    assert.match(r.stdout, /desktop \/admin: HTTP 200/);
+  });
+
+  it('records nothing when a page fails to load', () => {
+    const repo = setup();
+    const r = repo.run(SHOTS, ['--record', '/missing']);
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /nothing recorded/);
+    assert.match(repo.run(FLOW, ['land']).stderr, /no verify-app evidence/);
+  });
+});

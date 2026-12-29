@@ -249,6 +249,7 @@ main checkout. Đừng đứng terminal/IDE bên trong thư mục đang xoá (Wi
   "guard": { "blockSkipTests": true, "blockManualPush": true, "blockGhPr": true, "blockBranchMoves": true, "blockDestructiveSql": true, "blockLinkedInstall": true },
   "tickets": { "board": "notion", "tasks": "collection://…", "project": "…" },  // tuỳ chọn: giao việc bằng ticket (skill tickets)
   "ui": { "paths": ["^frontend/src/"] },  // diff chạm UI: land / pr đòi ảnh desktop + mobile (flow ui-evidence)
+  // thêm "baseUrl", "storageState", "packageDir" trong "ui" để chụp bằng scripts/devflow/ui-shots.mjs
   "remoteSetup": ["npm install"]                 // chỉ chạy trong cloud session
 }
 ```
@@ -270,7 +271,8 @@ và mỗi task chỉ gọi vài lần nên chi phí thêm có giới hạn. Đ�
 { "models": { "verifier": "sonnet" } }
 ```
 
-Giá trị: `sonnet`, `opus`, `haiku`, `fable`. Codex không khai báo model cho skill, nên mặc định theo model của phiên.
+Giá trị: `sonnet`, `opus`, `haiku`, `fable`. Không đặt thì verifier chạy `opus`; phiên đang chạy `fable` thì skill
+truyền `fable`, để verifier không yếu hơn model viết code. Đặt `models.verifier` thì giá trị đó luôn thắng. Codex không khai báo model cho skill, nên mặc định theo model của phiên.
 
 ## Codex native plugin
 

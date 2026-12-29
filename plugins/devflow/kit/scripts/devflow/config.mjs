@@ -68,6 +68,7 @@ export const DEFAULTS = {
   },
   // UI areas: a diff touching them needs screenshots before land / pr (flow ui-evidence).
   // { paths: ["^frontend/src/"], viewports?: ["desktop", "mobile"] } — paths are regexes; null = off.
+  // ui-shots.mjs also reads baseUrl, storageState (saved login) and packageDir (where playwright is installed).
   ui: null,
   // Ticket board replacing task-queue.md: { board: "notion", tasks: "collection://…", project, statuses? }.
   tickets: null,
