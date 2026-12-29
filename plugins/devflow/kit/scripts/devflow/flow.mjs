@@ -578,6 +578,10 @@ function requireUiEvidence() {
 }
 
 function uiEvidence(opts) {
+  if (dryRun) {
+    console.log(`  [dry-run] would record ${opts.shots.length} screenshot(s) as UI evidence`);
+    return;
+  }
   const error = recordEvidence(REPO_ROOT, cfg, BASE, opts.shots);
   if (error) die(error);
   console.log('  ✔ UI evidence recorded for the current content. Editing a UI file makes it stale.');
