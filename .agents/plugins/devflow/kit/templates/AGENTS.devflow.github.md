@@ -54,5 +54,5 @@ push nhánh bảo vệ / force / tag tay, merge PR). Ở đây chỉ ghi luật 
 
 ## Bài học đã rút ra
 
-1–2 dòng mỗi bài, kèm tháng. Chỉ ghi khi không đưa lên được rule / lint / test (bước "Bài học" của `dev-loop`).
+1–2 dòng mỗi bài, kèm tháng. Chỉ ghi khi không đưa lên được rule / lint / test và người đã duyệt (bước "Bài học" của `dev-loop`).
 <!-- devflow:end -->

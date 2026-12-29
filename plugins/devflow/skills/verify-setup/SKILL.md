@@ -33,7 +33,8 @@ Mẫu: `${CLAUDE_PLUGIN_ROOT}/kit/templates/verify-app-SKILL.md` (biến chưa �
 ## Cập nhật
 
 Khi app đổi cách chạy, hoặc `verify-app` báo file "chưa có trong bản đồ", hoặc bài học của `dev-loop` pha 8 trỏ
-về đây: sửa đúng mục / dòng đó, chạy lại dòng đã sửa để chứng minh, commit như trên. Dòng của tính năng đã bị xoá
+về đây: sửa đúng mục / dòng đó, chạy lại dòng đã sửa để chứng minh, commit như trên. Sửa theo bài học thì chỉ làm
+sau khi người dùng duyệt bài học đó. Dòng của tính năng đã bị xoá
 khỏi app → xoá khỏi bản đồ.
 
 ## Báo cáo

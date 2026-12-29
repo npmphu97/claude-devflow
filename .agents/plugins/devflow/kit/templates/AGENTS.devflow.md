@@ -51,5 +51,5 @@ push tay, dời `dev`/`main`). Ở đây chỉ ghi luật cần phán đoán:
 
 ## Bài học đã rút ra
 
-1–2 dòng mỗi bài, kèm tháng. Chỉ ghi khi không đưa lên được rule / lint / test (bước "Bài học" của `dev-loop`).
+1–2 dòng mỗi bài, kèm tháng. Chỉ ghi khi không đưa lên được rule / lint / test và người đã duyệt (bước "Bài học" của `dev-loop`).
 <!-- devflow:end -->

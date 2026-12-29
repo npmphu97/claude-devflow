@@ -144,6 +144,10 @@ lặp lại ở task sau → đề xuất **tối đa 2** bài học ở cuối 
 3. Skill của dự án: bổ sung `verify-app` (tính năng mới chưa có trong bản đồ), hoặc skill khác.
 4. Một dòng trong "Bài học đã rút ra" của `CLAUDE.md` — chỉ khi 1–3 không làm được.
 
-Kèm nội dung cụ thể (regex, dòng chữ, file). Chỉ sửa sau khi người dùng duyệt: commit trên nhánh task trước khi
-land (`chore(devflow): ...` / `docs(claude): ...`), hoặc thành task riêng nếu đã land. Không có gì đáng rút → bỏ qua
-mục này, không viết "không có bài học".
+Kèm nội dung cụ thể (regex, dòng chữ, file).
+
+**Người duyệt từng bài học và đề xuất, trước khi sửa bất cứ file nào.** Duyệt plan, chọn `auto-land` hay nghiệm thu
+code không tính là duyệt bài học; chưa được trả lời thì để nguyên ở dạng đề xuất. Repo dùng bảng ticket → ghi mỗi
+đề xuất thành một ticket ở backlog (nội dung cụ thể, lỗi nào dẫn tới) để không trôi theo chat; người chuyển sang
+`todo` là đã duyệt. Được duyệt → commit trên nhánh task trước khi land (`chore(devflow): ...` / `docs(claude): ...`),
+hoặc thành task riêng nếu đã land. Không có gì đáng rút → bỏ qua mục này, không viết "không có bài học".

@@ -25,7 +25,8 @@ description: Weekly or post-incident retro for a devflow repo. Measures the agen
    - Cần phán đoán → đề xuất **1 dòng** cho mục "Bài học đã rút ra" trong AGENTS.md.
    - Thiếu test → đề xuất test hồi quy cụ thể.
 4. Soát AGENTS.md: dòng nào agent vẫn làm đúng khi không có nó → đề xuất xoá cho gọn.
-5. Trình đề xuất cho người dùng; chỉ sửa file sau khi được duyệt. Commit `docs(claude): ...` hoặc
+5. Trình đề xuất cho người dùng; chỉ sửa file sau khi người dùng duyệt từng mục (xoá dòng cũng cần duyệt). Repo dùng
+   bảng ticket → mỗi đề xuất là một ticket ở backlog, theo `dev-loop` pha 8. Commit `docs(claude): ...` hoặc
    `chore(devflow): ...` qua `npm run ship`.
 
 
