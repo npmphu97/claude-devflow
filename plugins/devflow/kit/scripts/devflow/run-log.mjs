@@ -1,8 +1,10 @@
 // One line per gate / land run, so retro can see what the gate, the verifier and the reviews actually caught.
 // Kept in the main checkout's git dir: shared by every worktree, never committed, nothing to gitignore.
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+
+const KEEP_DAYS = 7; // older lines are dropped on the next write
 
 export function runLogFile(cwd = process.cwd()) {
   const r = spawnSync('git', ['rev-parse', '--git-common-dir'], { cwd, encoding: 'utf8' });
@@ -13,6 +15,14 @@ export function readRuns(cwd) {
   const file = runLogFile(cwd);
   if (!file || !existsSync(file)) return [];
   return readFileSync(file, 'utf8').split('\n').flatMap(l => { try { return l ? [JSON.parse(l)] : []; } catch { return []; } });
+}
+
+/** Drop lines older than KEEP_DAYS. Lines are in time order, so the file is rewritten only when the first is old. */
+function prune(cwd, file) {
+  const oldest = Date.now() - KEEP_DAYS * 86400_000;
+  const runs = readRuns(cwd);
+  if (!runs.length || Date.parse(runs[0].time) >= oldest) return;
+  writeFileSync(file, runs.filter(r => Date.parse(r.time) >= oldest).map(r => `${JSON.stringify(r)}\n`).join(''));
 }
 
 /** Write one entry when the process ends, whatever way it ends. Returns the entry to fill in while running. */
@@ -26,6 +36,7 @@ export function recordRun(cwd, entry) {
     try {
       const rules = existsSync(report) ? JSON.parse(readFileSync(report, 'utf8')) : [];
       rmSync(report, { force: true });
+      prune(cwd, file);
       appendFileSync(file, `${JSON.stringify({ time: new Date().toISOString(), ...entry, result: code ? 'red' : 'ok', rules })}\n`);
     } catch { /* the log never turns a run red */ }
   });

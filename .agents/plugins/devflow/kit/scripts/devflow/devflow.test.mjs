@@ -994,6 +994,17 @@ describe('ticket board', () => {
 });
 
 describe('run log', () => {
+  it('drops lines older than 7 days on the next write', () => {
+    const repo = mkRepo({ '.devflow.json': JSON.stringify(DEV_FLOW_JSON) });
+    const line = days => JSON.stringify({ time: new Date(Date.now() - days * 86400_000).toISOString(), action: 'check', branch: `d${days}` });
+    mkdirSync(join(repo.root, '.git', 'devflow-logs'), { recursive: true });
+    writeFileSync(join(repo.root, '.git', 'devflow-logs', 'runs.jsonl'), `${line(9)}\n${line(8)}\n${line(6)}\n`);
+    repo.git(['switch', '-qc', 'feat/old', 'dev']);
+    repo.run(FLOW, ['check']);
+    assert.deepEqual(readRuns(repo.root).map(r => r.branch), ['d6', 'feat/old']);
+    rmSync(repo.root, { recursive: true, force: true });
+  });
+
   it('records check and land with red rules, verifier, reviews and landed commits', () => {
     const repo = mkRepo({
       '.devflow.json': JSON.stringify({ ...DEV_FLOW_JSON,
