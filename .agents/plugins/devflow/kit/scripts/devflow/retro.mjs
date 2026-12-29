@@ -50,7 +50,7 @@ const byScope = countBy('scope');
 // fix(scope) landing within FIX_WINDOW_DAYS after a feat(scope) of the same scope.
 const feats = commits.filter(c => c.type === 'feat');
 const fixesAfterFeat = commits.filter(c => c.type === 'fix' && c.scope &&
-  feats.some(f => f.scope === c.scope && c.time > f.time && c.time - f.time <= FIX_WINDOW_DAYS * 86400_000));
+  feats.some(f => f.scope === c.scope && c.time >= f.time && c.time - f.time <= FIX_WINDOW_DAYS * 86400_000));
 const fixAfterFeatRatio = feats.length ? fixesAfterFeat.length / feats.length : null;
 
 // Which of those fixes came after the feature had already landed? Only the run log knows.

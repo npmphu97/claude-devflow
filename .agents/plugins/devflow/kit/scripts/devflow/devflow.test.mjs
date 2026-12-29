@@ -1001,11 +1001,14 @@ describe('run log', () => {
       'a.txt': 'a\n',
     });
     repo.git(['switch', '-qc', 'feat/log', 'dev']);
+    // feat and fix in the same second (fast machine, or both rewritten by one rebase).
+    process.env.GIT_COMMITTER_DATE = new Date().toISOString();
     writeFileSync(join(repo.root, 'a.txt'), 'FORBIDDEN\n');
     repo.git(['commit', '-qam', 'feat(t): bad']);
     assert.notEqual(repo.run(FLOW, ['check']).status, 0);
     writeFileSync(join(repo.root, 'a.txt'), 'fine\n');
     repo.git(['commit', '-qam', 'fix(t): good']);
+    delete process.env.GIT_COMMITTER_DATE;
     const landed = repo.run(FLOW, ['land', '--verifier', 'pass', '--reviews', '2']);
     assert.equal(landed.status, 0, landed.stderr + landed.stdout);
 
