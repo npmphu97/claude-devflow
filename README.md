@@ -264,15 +264,15 @@ Luật có sẵn (không cần cấu hình): disable / focus test (JUnit, Jest/J
 
 ## Model của verifier
 
-Verifier của Claude Code chạy `opus`: đây là khâu kiểm độc lập cuối trước khi land, bỏ sót ở đây thì lỗi vào `dev`,
-và mỗi task chỉ gọi vài lần nên chi phí thêm có giới hạn. Đổi trong `.devflow.json`:
+Verifier của Claude Code mặc định chạy `sonnet`, kể cả khi phiên đang chạy model mạnh hơn. Dự án cần khâu kiểm
+kỹ hơn thì đổi trong `.devflow.json`:
 
 ```json
 { "models": { "verifier": "sonnet" } }
 ```
 
-Giá trị: `sonnet`, `opus`, `haiku`, `fable`. Không đặt thì verifier chạy `opus`; phiên đang chạy `fable` thì skill
-truyền `fable`, để verifier không yếu hơn model viết code. Đặt `models.verifier` thì giá trị đó luôn thắng. Codex không khai báo model cho skill, nên mặc định theo model của phiên.
+Giá trị: `sonnet`, `opus`, `haiku`, `fable`.
+Codex không khai báo model cho skill, nên mặc định theo model của phiên.
 
 ## Codex native plugin
 

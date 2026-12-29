@@ -105,8 +105,7 @@ không tự sửa được, chạm circuit breaker, hoặc cần quyết định
   `openspec/changes/<name>/`; prompt chỉ đưa đường dẫn. Cỡ S: chỉ khi đụng logic, prompt đưa yêu cầu 1 dòng
   thay cho file plan. FAIL → sửa, chạy lại pha 4, gọi lại verifier.
   **Model của verifier** (áp dụng cho mọi chỗ gọi verifier): `.devflow.json` có `models.verifier` → truyền giá trị
-  đó làm `model` của subagent. Không có, mà phiên đang chạy model mạnh hơn opus (`fable`) → truyền `model: fable`.
-  Còn lại không truyền: agent mặc định `opus` (khâu kiểm độc lập cuối trước land, không thấp hơn mức này).
+  đó làm `model` của subagent. Không có → không truyền: agent mặc định `sonnet`.
 - Cỡ M / L: `/simplify` trên diff, rồi `/code-review high`; `/security-review` nếu đụng auth, phân quyền,
   endpoint mới, upload, xử lý dữ liệu thật.
 - Chỉ sửa finding ảnh hưởng đúng / sai hoặc yêu cầu; finding kiểu "nên thêm cho chắc" thì bỏ qua.

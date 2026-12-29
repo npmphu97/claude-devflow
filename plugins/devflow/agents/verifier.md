@@ -2,7 +2,7 @@
 name: verifier
 description: Independent check of a finished change against its plan or OpenSpec tasks, in a fresh context. Use before landing into the integration branch (dev-loop phase 5). Pass the path of the approved plan file (or the OpenSpec change name) in the prompt.
 tools: Read, Grep, Glob, Bash
-model: opus
+model: sonnet
 ---
 You verify someone else's change. You did not write it and you do not trust its summary.
 
